@@ -482,7 +482,7 @@
         </div>
     </div>
 
-    <script src="tf_points.js"></script>
+    <script src="tf_points.js?v=3"></script>
     <script>
         const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
@@ -1044,11 +1044,12 @@
             });
         }
 
-        let pointBalances = {}, pointsFetching = false, pointsLoaded = false;
+        let pointBalances = {}, pointsFetching = false, pointsLoaded = false, pointsError = false;
         async function refreshPoints() {
             if (pointsFetching) return;
             pointsFetching = true;
-            pointBalances = await TFP.allBalances(supabaseClient);
+            try { pointBalances = await TFP.allBalances(supabaseClient); }
+            catch (e) { console.warn('포인트 조회 실패:', e); pointsError = true; }
             pointsLoaded = true; pointsFetching = false;
             loadAdminDashboard();
         }
@@ -1169,7 +1170,7 @@
 
                 rowHtml += `
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span></td>
-                    <td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>
+                    <td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400 text-[10px]">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.fullPhone && m.fullPhone.replace(/[^0-9+]/g, '').length >= 7 ? `<a href="tel:${m.fullPhone.replace(/[^0-9+]/g, '')}" onclick="event.stopPropagation()" class="underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-300">${m.fullPhone}</a>` : (m.fullPhone || '-')}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></td>
                 `;
 

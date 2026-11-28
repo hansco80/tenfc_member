@@ -153,6 +153,7 @@ th{@apply text-slate-400 text-xs border-b border-slate-700}
         })();
     </script>
 
+<script src="tf_points.js?v=5"></script>
 <script>
 const sb = supabase.createClient('https://bxuiwomkpgqsbyaagmlp.supabase.co', 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj');
 const $ = id => document.getElementById(id);
@@ -391,6 +392,19 @@ function drawDraft() {
       <label class="text-xs"><input type="checkbox" ${d.ch ? 'checked' : ''} onchange="draft[${i}].ch=this.checked"> 🏆 우승</label>
     </div></div>`).join('') + (draft.length ? '<button class="btn" onclick="save()">저장</button> <button class="inp" onclick="cardFromDraft()">🖼 결과 이미지 생성</button> <span class="text-xs text-slate-400">우승 미체크 시 승점(승3·무1) 단독 1위를 자동 우승 처리</span>' : '');
 }
+async function awardChampions(teams, date) {
+  if (typeof TFP === 'undefined') return;
+  const done = new Set();
+  for (const t of teams) {
+    if (!t.ch) continue;
+    for (const p of t.pl) {
+      const m = INFO[norm(p)];
+      if (!m || done.has(m.name)) continue;
+      done.add(m.name);
+      await TFP.award(sb, { name: m.name, role: m.role, isWithdrawn: m.withdrawn }, 'champ:' + date, TFP.POINTS.champ, '우승팀 참여 (' + date + ')');
+    }
+  }
+}
 async function save() {
   const date = $('dt').value; if (!date) return alert('날짜를 입력하세요.');
   if (!draft.some(d => d.ch)) {
@@ -406,6 +420,7 @@ async function save() {
   const ok = await rpc('stat_save', { p_date: date, p_no: +$('rno').value || null,
     p_teams: draft.map(d => ({ team_name: d.name, captain: d.cap, w: d.w, d: d.d, l: d.l, gf: d.gf || 0, ga: d.ga || 0, is_champion: d.ch, players: d.pl })) });
   if (ok === null) return;
+  await awardChampions(draft, date);
   draft = []; $('txt').value = ''; $('res').value = ''; $('resmsg').textContent = ''; drawDraft(); await load(); alert('저장되었습니다.');
 }
 function recList() {

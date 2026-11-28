@@ -49,10 +49,11 @@
         </div>
 
         <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-xs space-y-1.5">
-            <h2 class="font-bold text-white text-sm mb-1">✨ 포인트 적립 방법 <span class="text-slate-500 font-normal">(각 항목은 경기·날짜·세션·투표마다 1번만)</span></h2>
+            <h2 class="font-bold text-white text-sm mb-1">✨ 포인트 적립 방법 <span class="text-slate-500 font-normal">(같은 경기·날짜·세션·설문에서는 1번만 적립)</span></h2>
             <p>🔑 로그인 <b class="text-emerald-400">+<span data-pt="login"></span>점</b> <span class="text-slate-500">(하루 최대 1번)</span></p>
-            <p>🗳️ 운동 출석 투표 <b class="text-emerald-400">+<span data-pt="vote"></span>점</b></p>
+            <p>🗳️ 운동 출석 투표 <b class="text-emerald-400">+<span data-pt="vote"></span>점</b> <span class="text-slate-500">(제한 없음 · 경기마다)</span></p>
             <p>⚽ 실제 운동 참여 <b class="text-emerald-400">+<span data-pt="attend"></span>점</b></p>
+            <p>🏆 우승팀 참여 <b class="text-emerald-400">+<span data-pt="champ"></span>점</b></p>
             <p>📈 평점 상향 조정 <b class="text-emerald-400">+<span data-pt="rating"></span>점</b></p>
             <p>📊 투표(설문) 참여 <b class="text-emerald-400">+<span data-pt="poll"></span>점</b></p>
         </div>
@@ -146,7 +147,7 @@
             return { STATS_URL, ROLE_LABEL, roleOf, gone, isAdmin, isStaff, isMember, label, resolveUser, renderNav, issueStatToken, clearSession };
         })();
     </script>
-<script src="tf_points.js?v=4"></script>
+<script src="tf_points.js?v=5"></script>
 <script>
 const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';

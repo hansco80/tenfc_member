@@ -152,7 +152,7 @@
 
         <div id="points-card" class="hidden mb-4 bg-pink-950/30 border border-pink-500/30 p-3 rounded-xl flex justify-between items-center">
             <span class="text-xs text-pink-300 font-bold">🎁 내 포인트</span>
-            <span><b id="points-balance" class="text-lg text-pink-300">0</b><span class="text-xs text-slate-400"> 점</span> <a href="store.html" class="ml-2 text-[11px] underline text-sky-300">스토어 가기</a></span>
+            <span><b id="points-balance" class="text-lg text-pink-300">0</b><span class="text-xs text-slate-400"> 점</span> <a href="store.html" class="ml-2 text-[11px] underline text-sky-300">상세 내역 보기 ›</a></span>
         </div>
 
         <div id="blind-notice-box" class="hidden bg-rose-950/40 border border-rose-800/60 p-3 rounded-xl text-center mb-6">
@@ -269,6 +269,7 @@
                         <th class="p-3 whitespace-nowrap">포지션</th>
                         <th id="th-rating-header" class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('rating')">현재 평점 <span id="sort-icon-rating" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('attendance')">출석 횟수 / 참석률 <span id="sort-icon-attendance" class="text-slate-500">↕</span></th>
+                        <th class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('points')">포인트 <span id="sort-icon-points" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap">연락처 / 카톡 닉네임</th>
                         <th id="th-login-tracking" class="p-3 text-center whitespace-nowrap cursor-pointer hover:text-emerald-400 transition hidden" onclick="changeSort('loginCount')">
                             로그인 이력 <span id="sort-icon-loginCount" class="text-slate-500">↕</span>
@@ -1043,7 +1044,17 @@
             });
         }
 
+        let pointBalances = {}, pointsFetching = false, pointsLoaded = false;
+        async function refreshPoints() {
+            if (pointsFetching) return;
+            pointsFetching = true;
+            pointBalances = await TFP.allBalances(supabaseClient);
+            pointsLoaded = true; pointsFetching = false;
+            loadAdminDashboard();
+        }
+
         function loadAdminDashboard() {
+            if (!pointsLoaded && !pointsFetching) refreshPoints();
             updateTopLinks();
             document.getElementById('admin-team-matches').innerText = `${teamTotalMatches}회`;
             document.getElementById('admin-member-total-count').innerText = `${activeRegularMemberCount}명`;
@@ -1096,6 +1107,10 @@
                     const valA = teamTotalMatches > 0 ? (a.attendedMatches / teamTotalMatches) : 0;
                     const valB = teamTotalMatches > 0 ? (b.attendedMatches / teamTotalMatches) : 0;
                     return currentSortOrder === 'asc' ? valA - valB : valB - valA;
+                } else if (currentSortField === 'points') {
+                    const valA = pointBalances[a.name] || 0;
+                    const valB = pointBalances[b.name] || 0;
+                    return currentSortOrder === 'asc' ? valA - valB : valB - valA;
                 } else if (currentSortField === 'loginCount') {
                     const valA = a.loginCount || 0;
                     const valB = b.loginCount || 0;
@@ -1104,7 +1119,7 @@
                 return 0;
             });
 
-            ['name', 'birth', 'rating', 'attendance', 'loginCount'].forEach(f => {
+            ['name', 'birth', 'rating', 'attendance', 'points', 'loginCount'].forEach(f => {
                 const iconEl = document.getElementById(`sort-icon-${f}`);
                 if (iconEl) {
                     if (currentSortField === f) {
@@ -1154,6 +1169,7 @@
 
                 rowHtml += `
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span></td>
+                    <td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.fullPhone && m.fullPhone.replace(/[^0-9+]/g, '').length >= 7 ? `<a href="tel:${m.fullPhone.replace(/[^0-9+]/g, '')}" onclick="event.stopPropagation()" class="underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-300">${m.fullPhone}</a>` : (m.fullPhone || '-')}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></td>
                 `;
 

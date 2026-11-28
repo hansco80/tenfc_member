@@ -4,12 +4,13 @@
    - 스토어 이용: 정회원(member)만
    - 같은 ref_key는 DB(unique)에서 1번만 인정 → 투표를 바꾸거나 버튼을 여러 번 눌러도 중복 적립되지 않음 */
 const TFP = (() => {
-    const POINTS = { login: 1, vote: 1, attend: 2, rating: 2, poll: 1 };
+    const POINTS = { login: 1, vote: 0.1, attend: 2, rating: 2, poll: 1 };
     const EARN_ROLES = ['member', 'admin', 'sub_admin'];
     const gone = m => !!(m && (m.isWithdrawn || m.is_withdrawn));
     const roleOf = u => (u ? (u.role || 'member') : null);
     const canEarn = u => !!u && !!u.name && u.name !== '테스트' && !gone(u) && EARN_ROLES.includes(roleOf(u));
     const canShop = u => !!u && !gone(u) && roleOf(u) === 'member';
+    const fmt = n => String(Math.round((Number(n) || 0) * 10) / 10);
     const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
     async function adjust(client, name, delta, reason, refKey) {
@@ -29,7 +30,7 @@ const TFP = (() => {
         try {
             const { data, error } = await client.from('point_ledger').select('points').eq('member_name', name);
             if (error || !data) return 0;
-            return data.reduce((s, r) => s + (Number(r.points) || 0), 0);
+            return Math.round(data.reduce((s, r) => s + (Number(r.points) || 0), 0) * 10) / 10;
         } catch (e) { return 0; }
     }
     async function history(client, name, limit = 50) {
@@ -47,7 +48,8 @@ const TFP = (() => {
                 if (data.length < 1000) break;
             }
         } catch (e) { console.warn('전체 포인트 조회 오류:', e); }
+        Object.keys(sum).forEach(k => { sum[k] = Math.round(sum[k] * 10) / 10; });
         return sum;
     }
-    return { POINTS, canEarn, canShop, today, adjust, award, balance, allBalances, history };
+    return { POINTS, canEarn, canShop, today, fmt, adjust, award, balance, allBalances, history };
 })();

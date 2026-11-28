@@ -97,6 +97,7 @@
                 <a href="polls.html" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition shadow">🗳️ 투표</a>
                 <a href="rating_vote.html" class="rating-link hidden px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition shadow">⭐ 평점관리</a>
                 <a href="#" target="_blank" rel="noopener noreferrer" class="stats-link stats-link-member hidden px-3 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-lg transition">📊 팀 집계</a>
+                <a href="store.html" class="rating-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
                 <button onclick="openPwModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg transition">비밀번호 변경</button>
                 <button onclick="logout()" class="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-800/60 text-rose-300 text-xs rounded-lg transition border border-rose-700/50">로그아웃</button>
             </div>
@@ -146,6 +147,11 @@
                 <p class="text-xs text-slate-400">참석률 (출석률)</p>
                 <p id="stat-att-rate" class="text-xl font-extrabold text-indigo-400 mt-1">-</p>
             </div>
+        </div>
+
+        <div id="points-card" class="hidden mb-4 bg-pink-950/30 border border-pink-500/30 p-3 rounded-xl flex justify-between items-center">
+            <span class="text-xs text-pink-300 font-bold">🎁 내 포인트</span>
+            <span><b id="points-balance" class="text-lg text-pink-300">0</b><span class="text-xs text-slate-400"> 점</span> <a href="store.html" class="ml-2 text-[11px] underline text-sky-300">상세 내역 보기 ›</a></span>
         </div>
 
         <div id="blind-notice-box" class="hidden bg-rose-950/40 border border-rose-800/60 p-3 rounded-xl text-center mb-6">
@@ -228,6 +234,7 @@
                 <a href="polls.html" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition shadow">🗳️ 투표</a>
                 <a href="rating_vote.html" class="rating-link hidden px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition shadow">⭐ 평점관리</a>
                 <a href="#" target="_blank" rel="noopener noreferrer" class="stats-link px-3 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-lg transition">📊 팀 집계</a>
+                <a href="store.html" class="rating-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
                 <button onclick="switchToMyPage()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg transition">내 마이페이지 보기</button>
                 <button onclick="logout()" class="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-800/60 text-rose-300 text-xs rounded-lg transition border border-rose-700/50">로그아웃</button>
             </div>
@@ -261,6 +268,7 @@
                         <th class="p-3 whitespace-nowrap">포지션</th>
                         <th id="th-rating-header" class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('rating')">현재 평점 <span id="sort-icon-rating" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('attendance')">출석 횟수 / 참석률 <span id="sort-icon-attendance" class="text-slate-500">↕</span></th>
+                        <th id="th-points" class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('points')">포인트 <span id="sort-icon-points" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap">연락처 / 카톡 닉네임</th>
                         <th id="th-login-tracking" class="p-3 text-center whitespace-nowrap cursor-pointer hover:text-emerald-400 transition hidden" onclick="changeSort('loginCount')">
                             로그인 이력 <span id="sort-icon-loginCount" class="text-slate-500">↕</span>
@@ -473,12 +481,13 @@
         </div>
     </div>
 
+    <script src="tf_points.js?v=6"></script>
     <script>
         const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        const STATS_URL = 'https://hansco80.github.io/tenfc_member/tenfc_stats/';
+        const STATS_URL = 'tenfc_stats.html';
         document.querySelectorAll('.stats-link').forEach(a => a.href = STATS_URL);
 
         const ratingHierarchy = ["F-", "F", "F+", "E-", "E", "E+", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"];
@@ -648,6 +657,7 @@
         }
 
         async function recordLoginSession(user) {
+        TFP.award(supabaseClient, user, 'login:' + TFP.today(), TFP.POINTS.login, '로그인');
             const todayStr = kstDateStr(new Date());
             const lastDateStr = user.lastLoginAt ? kstDateStr(user.lastLoginAt) : "";
             if (lastDateStr === todayStr) return;
@@ -887,6 +897,8 @@
             else if (user.role === 'guest') roleText = '용병';
             else if (user.role === 'acquaintance') roleText = '지인';
             document.getElementById('prof-role').innerText = roleText;
+            { const pc = document.getElementById('points-card'); const ok = isRealAdmin() && TFP.canEarn(user); pc.classList.toggle('hidden', !ok);
+              if (ok) TFP.balance(supabaseClient, user.name).then(b => { document.getElementById('points-balance').innerText = b; }); }
             updateTopLinks();
 
             const attRate = teamTotalMatches > 0 ? Math.round((user.attendedMatches / teamTotalMatches) * 100) : 0;
@@ -1031,7 +1043,19 @@
             });
         }
 
+        function isRealAdmin() { const u = membersData.find(m => m.name === localStorage.getItem('tenfc_logged_user')); return !!u && u.role === 'admin'; }
+        let pointBalances = {}, pointsFetching = false, pointsLoaded = false, pointsError = false;
+        async function refreshPoints() {
+            if (pointsFetching) return;
+            pointsFetching = true;
+            try { pointBalances = await TFP.allBalances(supabaseClient); }
+            catch (e) { console.warn('포인트 조회 실패:', e); pointsError = true; }
+            pointsLoaded = true; pointsFetching = false;
+            loadAdminDashboard();
+        }
+
         function loadAdminDashboard() {
+            if (currentUser && currentUser.role === 'admin' && !pointsLoaded && !pointsFetching) refreshPoints();
             updateTopLinks();
             document.getElementById('admin-team-matches').innerText = `${teamTotalMatches}회`;
             document.getElementById('admin-member-total-count').innerText = `${activeRegularMemberCount}명`;
@@ -1046,6 +1070,7 @@
             const thRatingHeader = document.getElementById('th-rating-header');
             const thAction = document.getElementById('th-action');
             const thLoginTracking = document.getElementById('th-login-tracking');
+            const thPts = document.getElementById('th-points'); if (thPts) thPts.style.display = isAdmin ? '' : 'none';
 
             if (isAdmin) {
                 if (actionBar) actionBar.classList.remove('hidden');
@@ -1084,6 +1109,10 @@
                     const valA = teamTotalMatches > 0 ? (a.attendedMatches / teamTotalMatches) : 0;
                     const valB = teamTotalMatches > 0 ? (b.attendedMatches / teamTotalMatches) : 0;
                     return currentSortOrder === 'asc' ? valA - valB : valB - valA;
+                } else if (currentSortField === 'points') {
+                    const valA = pointBalances[a.name] || 0;
+                    const valB = pointBalances[b.name] || 0;
+                    return currentSortOrder === 'asc' ? valA - valB : valB - valA;
                 } else if (currentSortField === 'loginCount') {
                     const valA = a.loginCount || 0;
                     const valB = b.loginCount || 0;
@@ -1092,7 +1121,7 @@
                 return 0;
             });
 
-            ['name', 'birth', 'rating', 'attendance', 'loginCount'].forEach(f => {
+            ['name', 'birth', 'rating', 'attendance', 'points', 'loginCount'].forEach(f => {
                 const iconEl = document.getElementById(`sort-icon-${f}`);
                 if (iconEl) {
                     if (currentSortField === f) {
@@ -1142,6 +1171,7 @@
 
                 rowHtml += `
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span></td>
+                    ${isAdmin ? `<td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400 text-[10px]">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>` : ''}
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.fullPhone && m.fullPhone.replace(/[^0-9+]/g, '').length >= 7 ? `<a href="tel:${m.fullPhone.replace(/[^0-9+]/g, '')}" onclick="event.stopPropagation()" class="underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-300">${m.fullPhone}</a>` : (m.fullPhone || '-')}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></td>
                 `;
 
@@ -1203,7 +1233,7 @@
             for (let m of matchedTargets) {
                 const nextAtt = m.attendedMatches + 1;
                 const { error } = await supabaseClient.from('members').update({ attended_matches: nextAtt }).eq('name', m.name);
-                if (!error) m.attendedMatches = nextAtt;
+                if (!error) { m.attendedMatches = nextAtt; TFP.award(supabaseClient, m, 'attend:' + TFP.today(), TFP.POINTS.attend, '운동 참여'); }
             }
 
             await saveTeamTotal(prevTotal + 1);
@@ -1466,7 +1496,7 @@
                 if (m) {
                     const nextAtt = m.attendedMatches + 1;
                     const { error } = await supabaseClient.from('members').update({ attended_matches: nextAtt }).eq('name', m.name);
-                    if (!error) m.attendedMatches = nextAtt;
+                    if (!error) { m.attendedMatches = nextAtt; TFP.award(supabaseClient, m, 'attend:' + TFP.today(), TFP.POINTS.attend, '운동 참여'); }
                 }
             }
             recomputeTeamSummary();

@@ -657,7 +657,7 @@
            메뉴 노출: 메인·운동일정=모두 / 투표=로그인 사용자 / 팀 집계=정회원 이상 / 평점관리=주관리자
            ?view=이름 미리보기: 주관리자만 가능, 저장(로그인 전환)하지 않음 */
         const TF = (() => {
-            const STATS_URL = 'https://hansco80.github.io/tenfc_member/tenfc_stats/';
+            const STATS_URL = 'tenfc_stats.html';
             const ROLE_LABEL = { admin: '주관리자', sub_admin: '부관리자', member: '정회원', guest: '용병', acquaintance: '지인' };
             const roleOf = u => (u ? (u.role || 'member') : null);
             const gone = m => !!(m && (m.isWithdrawn || m.is_withdrawn));
@@ -670,6 +670,7 @@
                 { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
                 { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
                 { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
                 { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
             ];
             // 저장된 로그인 사용자 + (주관리자 한정) ?view= 미리보기 대상 결정
@@ -707,6 +708,7 @@
         })();
     </script>
 
+    <script src="tf_points.js?v=6"></script>
     <script>
         const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
@@ -861,6 +863,7 @@
         }
         const loginRecordedNames = new Set();
         async function recordLoginSession(user) {
+        TFP.award(supabaseClient, user, 'login:' + TFP.today(), TFP.POINTS.login, '로그인');
             if (!user || !user.name || user.name === '테스트' || loginRecordedNames.has(user.name)) return;
             loginRecordedNames.add(user.name);
             try {
@@ -1629,6 +1632,7 @@
                     await insertVote();
                 }
 
+                await TFP.award(supabaseClient, currentUser, 'vote:' + matchId, TFP.POINTS.vote, '운동 출석 투표');
                 alert(`투표가 반영되었습니다: [${status}]`);
                 await loadMatchVotes(matchId);
             } finally {

@@ -37,5 +37,17 @@ const TFP = (() => {
             .order('created_at', { ascending: false }).limit(limit);
         return data || [];
     }
-    return { POINTS, canEarn, canShop, today, adjust, award, balance, history };
+    async function allBalances(client) {
+        const sum = {};
+        try {
+            for (let from = 0; ; from += 1000) {
+                const { data, error } = await client.from('point_ledger').select('member_name,points').order('id', { ascending: true }).range(from, from + 999);
+                if (error || !data) break;
+                data.forEach(r => { sum[r.member_name] = (sum[r.member_name] || 0) + (Number(r.points) || 0); });
+                if (data.length < 1000) break;
+            }
+        } catch (e) { console.warn('전체 포인트 조회 오류:', e); }
+        return sum;
+    }
+    return { POINTS, canEarn, canShop, today, adjust, award, balance, allBalances, history };
 })();

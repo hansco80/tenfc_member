@@ -33,9 +33,11 @@ const TFP = (() => {
             return Math.round(data.reduce((s, r) => s + (Number(r.points) || 0), 0) * 10) / 10;
         } catch (e) { return 0; }
     }
+    let lastError = '';
     async function history(client, name, limit = 50) {
-        const { data } = await client.from('point_ledger').select('*').eq('member_name', name)
+        const { data, error } = await client.from('point_ledger').select('*').eq('member_name', name)
             .order('created_at', { ascending: false }).limit(limit);
+        lastError = error ? error.message : '';
         return data || [];
     }
     async function allBalances(client) {
@@ -51,5 +53,5 @@ const TFP = (() => {
         Object.keys(sum).forEach(k => { sum[k] = Math.round(sum[k] * 10) / 10; });
         return sum;
     }
-    return { POINTS, canEarn, canShop, today, fmt, adjust, award, balance, allBalances, history };
+    return { POINTS, canEarn, canShop, today, fmt, adjust, award, balance, allBalances, history, getLastError: () => lastError };
 })();

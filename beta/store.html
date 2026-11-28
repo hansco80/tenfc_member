@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TenFC 포인트 스토어</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style id="tf-kit-css">
+        /* ===== TenFC 공통 UI (5개 페이지 동일 — 수정 시 전부 같이 바꾸세요) ===== */
+        .tf-btn { padding: .5rem 1rem; border-radius: .75rem; font-size: .75rem; line-height: 1rem; font-weight: 700; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s; text-align: center; }
+        .tf-nav { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+        .tf-nav:hover { background: #334155; }
+        .tf-active { background: #059669; border-color: #059669; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-login { background: #0284c7; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-login:hover { background: #0ea5e9; }
+        .tf-logout { background: rgba(225,29,72,.8); color: #fff; }
+        .tf-logout:hover { background: #e11d48; }
+        .tf-primary { background: #059669; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-primary:hover { background: #10b981; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+<div style="position:fixed;bottom:8px;left:8px;z-index:9999;background:#f59e0b;color:#111;font:700 11px sans-serif;padding:3px 8px;border-radius:8px;opacity:.9;pointer-events:none">🧪 BETA</div>
+<div class="max-w-3xl mx-auto p-4 space-y-5">
+
+    <header class="flex flex-col md:flex-row justify-between items-center bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-xl gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-emerald-400">🎁 TenFC 포인트 스토어 <span class="text-xs text-amber-400 font-bold">BETA</span></h1>
+            <p class="text-xs text-slate-400">접속자: <span class="tf-user text-emerald-400 font-bold">비회원 (방문자)</span></p>
+        </div>
+        <div class="flex gap-2 flex-wrap justify-center md:justify-end">
+            <span class="tf-nav-slot contents"></span>
+            <button onclick="logout()" id="btn-logout" class="tf-btn tf-logout hidden">🚪 로그아웃</button>
+        </div>
+    </header>
+
+    <section id="gate" class="hidden bg-slate-900 p-8 rounded-2xl border border-slate-800 text-center space-y-3">
+        <div class="text-4xl">🔒</div>
+        <p id="gate-msg" class="text-sm text-slate-300"></p>
+        <a href="index.html" class="tf-btn tf-primary inline-block">🏠 메인에서 로그인</a>
+    </section>
+
+    <main id="app" class="hidden space-y-5">
+        <div class="bg-gradient-to-br from-pink-950/50 to-slate-900 p-5 rounded-2xl border border-pink-500/30 shadow-xl">
+            <p class="text-xs text-pink-300 font-bold">💰 내 포인트</p>
+            <p class="mt-1"><span id="balance" class="text-4xl font-black text-pink-300">0</span><span class="text-sm text-slate-400"> 점</span></p>
+            <p id="shop-note" class="text-[11px] text-amber-300 mt-2 hidden">※ 베타 기간에는 운영진도 포인트는 적립되지만, 상품 교환은 정회원만 가능합니다.</p>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-xs space-y-1.5">
+            <h2 class="font-bold text-white text-sm mb-1">✨ 포인트 적립 방법 <span class="text-slate-500 font-normal">(각 항목은 경기·날짜·세션·투표마다 1번만)</span></h2>
+            <p>🔑 로그인 <b class="text-emerald-400">+<span data-pt="login"></span>점</b> <span class="text-slate-500">(하루 최대 1번)</span></p>
+            <p>🗳️ 운동 출석 투표 <b class="text-emerald-400">+<span data-pt="vote"></span>점</b></p>
+            <p>⚽ 실제 운동 참여 <b class="text-emerald-400">+<span data-pt="attend"></span>점</b></p>
+            <p>📈 평점 상향 조정 <b class="text-emerald-400">+<span data-pt="rating"></span>점</b></p>
+            <p>📊 투표(설문) 참여 <b class="text-emerald-400">+<span data-pt="poll"></span>점</b></p>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3">
+            <h2 class="font-bold text-white text-sm">🛍️ 교환 상품</h2>
+            <div id="items" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <h2 class="font-bold text-white text-sm">📦 내 교환 내역</h2>
+            <div id="my-orders" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <h2 class="font-bold text-white text-sm">🧾 포인트 내역 (최근 50건)</h2>
+            <div id="ledger" class="space-y-1 text-xs"></div>
+        </div>
+
+        <section id="admin" class="hidden bg-slate-900 p-4 rounded-2xl border-2 border-amber-500/40 space-y-4">
+            <h2 class="font-bold text-amber-300 text-sm">🛡️ 주관리자 전용 관리</h2>
+            <div>
+                <h3 class="text-xs font-bold text-white mb-1.5">교환 신청 (최근 100건)</h3>
+                <div id="admin-orders" class="space-y-1.5 text-xs"></div>
+            </div>
+            <div>
+                <h3 class="text-xs font-bold text-white mb-1.5">상품 관리</h3>
+                <div id="admin-items" class="space-y-1.5 text-xs"></div>
+            </div>
+            <div>
+                <h3 class="text-xs font-bold text-white mb-1.5">회원별 포인트 현황</h3>
+                <div id="admin-balances" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script id="tf-kit-js">
+        /* ===== TenFC 공통 등급·메뉴 규칙 (5개 페이지 동일 — 수정 시 전부 같이 바꾸세요) =====
+           등급: 주관리자(admin) > 부관리자(sub_admin) > 정회원(member) > 비회원(미로그인·용병·지인)
+           메뉴 노출: 메인·운동일정=모두 / 투표=로그인 사용자 / 팀 집계=정회원 이상 / 평점관리=주관리자
+           ?view=이름 미리보기: 주관리자만 가능, 저장(로그인 전환)하지 않음 */
+        const TF = (() => {
+            const STATS_URL = 'tenfc_stats.html';
+            const ROLE_LABEL = { admin: '주관리자', sub_admin: '부관리자', member: '정회원', guest: '용병', acquaintance: '지인' };
+            const roleOf = u => (u ? (u.role || 'member') : null);
+            const gone = m => !!(m && (m.isWithdrawn || m.is_withdrawn));
+            const isAdmin = u => roleOf(u) === 'admin';
+            const isStaff = u => ['admin', 'sub_admin'].includes(roleOf(u));
+            const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
+            const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
+            const ITEMS = [
+                { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+                { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+                { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+                { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isMember },
+                { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
+            ];
+            // 저장된 로그인 사용자 + (주관리자 한정) ?view= 미리보기 대상 결정
+            function resolveUser(members) {
+                const find = n => (n ? members.find(m => m.name === n && !gone(m)) : null) || null;
+                const saved = find(localStorage.getItem('tenfc_logged_user'));
+                const view = new URLSearchParams(location.search).get('view');
+                if (view && isAdmin(saved)) {
+                    const t = find(view) || (view === '테스트' ? { name: '테스트', role: 'guest' } : null);
+                    if (t) return { user: t, real: saved, viewing: true };
+                }
+                return { user: saved, real: saved, viewing: false };
+            }
+            // 상단 우측 메뉴 + 접속자 표기를 등급 규칙대로 다시 그림
+            function renderNav(page, user, opt = {}) {
+                const base = opt.base || '';
+                const html = ITEMS.filter(i => i.ok(user)).map(i => {
+                    let href = i.href(base);
+                    if (i.key === 'stats' && opt.view) href += '?view=' + encodeURIComponent(opt.view);
+                    return `<a href="${href}" class="tf-btn ${i.key === page ? 'tf-active' : 'tf-nav'}"${i.key === page ? ' aria-current="page"' : ''}>${i.t}</a>`;
+                }).join('');
+                document.querySelectorAll('.tf-nav-slot').forEach(el => { el.innerHTML = html; });
+                document.querySelectorAll('.tf-user').forEach(el => { el.textContent = opt.userText || label(user); });
+            }
+            async function issueStatToken(client, name, pw) {
+                try { const { data } = await client.rpc('stat_login', { p_name: name, p_pw: pw }); if (data) localStorage.setItem('tenfc_stat_token', data); } catch (e) {}
+            }
+            async function clearSession(client) {
+                const tok = localStorage.getItem('tenfc_stat_token');
+                localStorage.removeItem('tenfc_logged_user');
+                localStorage.removeItem('tenfc_stat_token');
+                if (tok && client) { try { await client.rpc('stat_logout', { p_token: tok }); } catch (e) {} }
+            }
+            return { STATS_URL, ROLE_LABEL, roleOf, gone, isAdmin, isStaff, isMember, label, resolveUser, renderNav, issueStatToken, clearSession };
+        })();
+    </script>
+<script src="tf_points.js"></script>
+<script>
+const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = iso => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const STATUS = { requested: ['교환 신청중', 'text-amber-300'], delivered: ['전달 완료', 'text-emerald-400'], cancelled: ['취소·환불', 'text-rose-400'] };
+
+let me = null, real = null, items = [];
+
+async function init() {
+    document.querySelectorAll('[data-pt]').forEach(el => { el.textContent = TFP.POINTS[el.dataset.pt]; });
+    const { data } = await sb.from('members').select('id,name,role,is_withdrawn');
+    const r = TF.resolveUser(data || []);
+    me = r.user; real = r.real;
+    TF.renderNav('store', me);
+    $('btn-logout').classList.toggle('hidden', !me);
+    if (!me) return gate('로그인 후 이용할 수 있습니다.');
+    if (!TFP.canEarn(me)) return gate('정회원·운영진 전용 페이지입니다.');
+    $('app').classList.remove('hidden');
+    $('shop-note').classList.toggle('hidden', TFP.canShop(me));
+    await load();
+}
+function gate(msg) { $('gate-msg').textContent = msg; $('gate').classList.remove('hidden'); }
+async function logout() {
+    if (!confirm('로그아웃 하시겠습니까?')) return;
+    await TF.clearSession(sb);
+    location.href = 'index.html';
+}
+
+async function load() {
+    const isAdmin = TF.isAdmin(real);
+    const [bal, hist, it, ord] = await Promise.all([
+        TFP.balance(sb, me.name),
+        TFP.history(sb, me.name, 50),
+        sb.from('store_items').select('*').order('sort_order', { ascending: true }),
+        sb.from('store_orders').select('*').eq('member_name', me.name).order('created_at', { ascending: false })
+    ]);
+    items = it.data || [];
+    $('balance').textContent = bal;
+    renderItems(bal);
+    $('my-orders').innerHTML = (ord.data || []).map(o => {
+        const [t, c] = STATUS[o.status] || [o.status, ''];
+        return `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg p-2"><span>${esc(o.item_name)} <span class="text-slate-500">${fmt(o.created_at)}${o.note ? ' · ' + esc(o.note) : ''}</span></span><span class="${c} font-bold">${t} (-${o.price})</span></div>`;
+    }).join('') || '<p class="text-slate-500">교환 내역이 없습니다.</p>';
+    $('ledger').innerHTML = hist.map(h => `<div class="flex justify-between border-b border-slate-800 py-1"><span>${esc(h.reason || '')} <span class="text-slate-500">${fmt(h.created_at)}</span></span><span class="${h.points >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${h.points > 0 ? '+' : ''}${h.points}</span></div>`).join('') || '<p class="text-slate-500">아직 적립 내역이 없습니다.</p>';
+    if (isAdmin) { $('admin').classList.remove('hidden'); await renderAdmin(); }
+}
+
+function renderItems(bal) {
+    const shop = TFP.canShop(me);
+    const list = items.filter(i => i.active);
+    $('items').innerHTML = list.map(i => {
+        const enough = bal >= i.price;
+        const btn = !shop
+            ? '<button disabled class="w-full py-2 rounded-lg bg-slate-800 text-slate-500 text-xs font-bold">정회원만 교환 가능</button>'
+            : `<button onclick="buy(${i.id})" ${enough ? '' : 'disabled'} class="w-full py-2 rounded-lg text-xs font-bold ${enough ? 'bg-pink-600 hover:bg-pink-500 text-white' : 'bg-slate-800 text-slate-500'}">${enough ? '교환 신청하기' : `포인트 부족 (${i.price - bal}점 필요)`}</button>`;
+        const note = shop ? `<input id="note-${i.id}" maxlength="60" placeholder="요청 메모 (사이즈 등, 선택)" class="w-full bg-slate-950 border border-slate-800 p-2 rounded-lg text-xs text-white">` : '';
+        return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-4xl text-center">${esc(i.emoji || '🎁')}</div>
+            <p class="font-bold text-white text-center">${esc(i.name)}</p>
+            <p class="text-[11px] text-slate-400 text-center">${esc(i.description || '')}</p>
+            <p class="text-center text-pink-300 font-black text-lg">${i.price}점</p>${note}${btn}</div>`;
+    }).join('') || '<p class="text-xs text-slate-500">등록된 상품이 없습니다.</p>';
+}
+
+async function buy(id) {
+    if (!TFP.canShop(me)) return;
+    const it = items.find(i => i.id === id);
+    if (!it || !it.active) return;
+    const note = ($('note-' + id)?.value || '').trim();
+    const bal = await TFP.balance(sb, me.name);
+    if (bal < it.price) { alert('포인트가 부족합니다.'); return load(); }
+    if (!confirm(`[${it.name}]을(를) ${it.price}점으로 교환 신청할까요?\n(현재 ${bal}점 → ${bal - it.price}점)`)) return;
+    const { data: o, error } = await sb.from('store_orders').insert({ member_name: me.name, item_id: it.id, item_name: it.name, price: it.price, note, status: 'requested' }).select().single();
+    if (error || !o) { alert('교환 신청 실패: ' + (error ? error.message : '')); return; }
+    const ok = await TFP.adjust(sb, me.name, -it.price, '스토어 교환: ' + it.name, 'order:' + o.id);
+    if (!ok) { await sb.from('store_orders').delete().eq('id', o.id); alert('포인트 차감에 실패해 신청이 취소되었습니다. 다시 시도해주세요.'); return; }
+    alert('교환 신청이 완료되었습니다! 운영진이 확인 후 전달해드려요.');
+    await load();
+}
+
+/* ---------- 주관리자 ---------- */
+async function renderAdmin() {
+    const [{ data: ords }, { data: led }] = await Promise.all([
+        sb.from('store_orders').select('*').order('created_at', { ascending: false }).limit(100),
+        sb.from('point_ledger').select('member_name,points')
+    ]);
+    $('admin-orders').innerHTML = (ords || []).map(o => {
+        const [t, c] = STATUS[o.status] || [o.status, ''];
+        const acts = o.status === 'requested' ? `<button onclick="setDelivered(${o.id})" class="px-2 py-1 bg-emerald-600 rounded font-bold">전달완료</button> ` : '';
+        const cancel = o.status !== 'cancelled' ? `<button onclick="cancelOrder(${o.id})" class="px-2 py-1 bg-rose-700 rounded font-bold">취소·환불</button>` : '';
+        return `<div class="flex flex-wrap justify-between items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-2">
+            <span><b class="text-white">${esc(o.member_name)}</b> · ${esc(o.item_name)} (${o.price}점) <span class="text-slate-500">${fmt(o.created_at)}${o.note ? ' · 메모: ' + esc(o.note) : ''}</span> <b class="${c}">${t}</b></span><span>${acts}${cancel}</span></div>`;
+    }).join('') || '<p class="text-slate-500">교환 신청이 없습니다.</p>';
+
+    $('admin-items').innerHTML = items.map(i => `<div class="flex flex-wrap justify-between items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-2">
+        <span>${esc(i.emoji || '')} <b class="text-white">${esc(i.name)}</b> · ${i.price}점 · ${i.active ? '<span class="text-emerald-400">판매중</span>' : '<span class="text-slate-500">숨김</span>'}</span>
+        <span><button onclick="editPrice(${i.id})" class="px-2 py-1 bg-slate-700 rounded font-bold">가격 수정</button> <button onclick="toggleItem(${i.id})" class="px-2 py-1 bg-slate-700 rounded font-bold">${i.active ? '숨기기' : '판매 재개'}</button></span></div>`).join('');
+
+    const sum = {};
+    (led || []).forEach(r => { sum[r.member_name] = (sum[r.member_name] || 0) + (Number(r.points) || 0); });
+    $('admin-balances').innerHTML = Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([n, p]) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-2 py-1"><span>${esc(n)}</span><b class="text-pink-300">${p}</b></div>`).join('') || '<p class="text-slate-500 col-span-full">적립 내역이 없습니다.</p>';
+}
+async function setDelivered(id) {
+    const { error } = await sb.from('store_orders').update({ status: 'delivered' }).eq('id', id);
+    if (error) return alert('변경 실패: ' + error.message);
+    await load();
+}
+async function cancelOrder(id) {
+    const { data: o } = await sb.from('store_orders').select('*').eq('id', id).maybeSingle();
+    if (!o || o.status === 'cancelled') return;
+    if (!confirm(`${o.member_name} 님의 [${o.item_name}] 교환을 취소하고 ${o.price}점을 환불할까요?`)) return;
+    const { error } = await sb.from('store_orders').update({ status: 'cancelled' }).eq('id', id);
+    if (error) return alert('취소 실패: ' + error.message);
+    await TFP.adjust(sb, o.member_name, o.price, '교환 취소 환불: ' + o.item_name, 'refund:' + id);
+    await load();
+}
+async function editPrice(id) {
+    const it = items.find(i => i.id === id);
+    const v = prompt(`[${it.name}] 새 가격(점)`, it.price);
+    if (v === null) return;
+    const n = Math.floor(Number(v));
+    if (!(n > 0)) return alert('1 이상의 숫자를 입력해주세요.');
+    const { error } = await sb.from('store_items').update({ price: n }).eq('id', id);
+    if (error) return alert('수정 실패: ' + error.message);
+    await load();
+}
+async function toggleItem(id) {
+    const it = items.find(i => i.id === id);
+    const { error } = await sb.from('store_items').update({ active: !it.active }).eq('id', id);
+    if (error) return alert('변경 실패: ' + error.message);
+    await load();
+}
+
+init();
+</script>
+</body>
+</html>

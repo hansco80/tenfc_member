@@ -232,9 +232,9 @@ async function buy(id) {
 
 /* ---------- 주관리자 ---------- */
 async function renderAdmin() {
-    const [{ data: ords }, { data: led }] = await Promise.all([
+    const [{ data: ords }, sum] = await Promise.all([
         sb.from('store_orders').select('*').order('created_at', { ascending: false }).limit(100),
-        sb.from('point_ledger').select('member_name,points')
+        TFP.allBalances(sb)
     ]);
     $('admin-orders').innerHTML = (ords || []).map(o => {
         const [t, c] = STATUS[o.status] || [o.status, ''];
@@ -248,8 +248,6 @@ async function renderAdmin() {
         <span>${esc(i.emoji || '')} <b class="text-white">${esc(i.name)}</b> · ${i.price}점 · ${i.active ? '<span class="text-emerald-400">판매중</span>' : '<span class="text-slate-500">숨김</span>'}</span>
         <span><button onclick="editPrice(${i.id})" class="px-2 py-1 bg-slate-700 rounded font-bold">가격 수정</button> <button onclick="toggleItem(${i.id})" class="px-2 py-1 bg-slate-700 rounded font-bold">${i.active ? '숨기기' : '판매 재개'}</button></span></div>`).join('');
 
-    const sum = {};
-    (led || []).forEach(r => { sum[r.member_name] = (sum[r.member_name] || 0) + (Number(r.points) || 0); });
     $('admin-balances').innerHTML = Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([n, p]) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-2 py-1"><span>${esc(n)}</span><b class="text-pink-300">${p}</b></div>`).join('') || '<p class="text-slate-500 col-span-full">적립 내역이 없습니다.</p>';
 }
 async function setDelivered(id) {

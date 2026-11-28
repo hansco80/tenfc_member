@@ -4,7 +4,7 @@
    - 스토어 이용: 정회원(member)만
    - 같은 ref_key는 DB(unique)에서 1번만 인정 → 투표를 바꾸거나 버튼을 여러 번 눌러도 중복 적립되지 않음 */
 const TFP = (() => {
-    const POINTS = { login: 1, vote: 0.1, attend: 2, rating: 2, poll: 1 };
+    const POINTS = { login: 1, vote: 1, attend: 10, champ: 5, rating: 5, poll: 2 };
     const EARN_ROLES = ['member', 'admin', 'sub_admin'];
     const gone = m => !!(m && (m.isWithdrawn || m.is_withdrawn));
     const roleOf = u => (u ? (u.role || 'member') : null);

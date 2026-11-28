@@ -193,7 +193,7 @@ async function load() {
         const [t, c] = STATUS[o.status] || [o.status, ''];
         return `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg p-2"><span>${esc(o.item_name)} <span class="text-slate-500">${fmt(o.created_at)}${o.note ? ' · ' + esc(o.note) : ''}</span></span><span class="${c} font-bold">${t} (-${o.price})</span></div>`;
     }).join('') || '<p class="text-slate-500">교환 내역이 없습니다.</p>';
-    $('ledger').innerHTML = hist.map(h => `<div class="flex justify-between border-b border-slate-800 py-1"><span>${esc(h.reason || '')} <span class="text-slate-500">${fmt(h.created_at)}</span></span><span class="${h.points >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${h.points > 0 ? '+' : ''}${h.points}</span></div>`).join('') || '<p class="text-slate-500">아직 적립 내역이 없습니다.</p>';
+    $('ledger').innerHTML = hist.map(h => `<div class="flex justify-between border-b border-slate-800 py-1"><span>${esc(h.reason || '')} <span class="text-slate-500">${fmt(h.created_at)}</span></span><span class="${h.points >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${h.points > 0 ? '+' : ''}${TFP.fmt(h.points)}</span></div>`).join('') || '<p class="text-slate-500">아직 적립 내역이 없습니다.</p>';
     if (isAdmin) { $('admin').classList.remove('hidden'); await renderAdmin(); }
 }
 
@@ -204,7 +204,7 @@ function renderItems(bal) {
         const enough = bal >= i.price;
         const btn = !shop
             ? '<button disabled class="w-full py-2 rounded-lg bg-slate-800 text-slate-500 text-xs font-bold">정회원만 교환 가능</button>'
-            : `<button onclick="buy(${i.id})" ${enough ? '' : 'disabled'} class="w-full py-2 rounded-lg text-xs font-bold ${enough ? 'bg-pink-600 hover:bg-pink-500 text-white' : 'bg-slate-800 text-slate-500'}">${enough ? '교환 신청하기' : `포인트 부족 (${i.price - bal}점 필요)`}</button>`;
+            : `<button onclick="buy(${i.id})" ${enough ? '' : 'disabled'} class="w-full py-2 rounded-lg text-xs font-bold ${enough ? 'bg-pink-600 hover:bg-pink-500 text-white' : 'bg-slate-800 text-slate-500'}">${enough ? '교환 신청하기' : `포인트 부족 (${TFP.fmt(i.price - bal)}점 필요)`}</button>`;
         const note = shop ? `<input id="note-${i.id}" maxlength="60" placeholder="요청 메모 (사이즈 등, 선택)" class="w-full bg-slate-950 border border-slate-800 p-2 rounded-lg text-xs text-white">` : '';
         return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
             <div class="text-4xl text-center">${esc(i.emoji || '🎁')}</div>
@@ -221,7 +221,7 @@ async function buy(id) {
     const note = ($('note-' + id)?.value || '').trim();
     const bal = await TFP.balance(sb, me.name);
     if (bal < it.price) { alert('포인트가 부족합니다.'); return load(); }
-    if (!confirm(`[${it.name}]을(를) ${it.price}점으로 교환 신청할까요?\n(현재 ${bal}점 → ${bal - it.price}점)`)) return;
+    if (!confirm(`[${it.name}]을(를) ${it.price}점으로 교환 신청할까요?\n(현재 ${TFP.fmt(bal)}점 → ${TFP.fmt(bal - it.price)}점)`)) return;
     const { data: o, error } = await sb.from('store_orders').insert({ member_name: me.name, item_id: it.id, item_name: it.name, price: it.price, note, status: 'requested' }).select().single();
     if (error || !o) { alert('교환 신청 실패: ' + (error ? error.message : '')); return; }
     const ok = await TFP.adjust(sb, me.name, -it.price, '스토어 교환: ' + it.name, 'order:' + o.id);

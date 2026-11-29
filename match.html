@@ -145,10 +145,18 @@
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <div class="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-center gap-2">
+                        <div class="bg-slate-950 px-3 py-2 rounded-xl border border-slate-800 text-xs text-slate-300 flex flex-wrap items-center gap-2">
                             <span>매치 공유 링크:</span>
+                            <select id="share-src" onchange="refreshShareLink()" class="bg-slate-900 border border-slate-800 rounded text-[11px] text-slate-300 px-1 py-1"><option value="">채널 표시 없음</option><option value="kakao">카톡 단톡방</option><option value="openchat">오픈톡방</option><option value="daangn">당근</option><option value="plab">플랩</option></select>
                             <input type="text" id="share-link-input" readonly class="bg-slate-900 text-emerald-400 px-2 py-1 rounded text-xs w-44 outline-none border border-slate-800">
                             <button onclick="copyShareLink()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-xs transition">복사</button>
+                        </div>
+                        <div id="channel-link-row" class="hidden flex flex-wrap items-center gap-1 text-[11px] text-slate-400">
+                            <span>채널별 링크 복사:</span>
+                            <button type="button" onclick="copyChannelLink('kakao')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700 text-amber-300 font-bold">카톡</button>
+                            <button type="button" onclick="copyChannelLink('openchat')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700 text-amber-300 font-bold">오픈톡</button>
+                            <button type="button" onclick="copyChannelLink('daangn')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700 text-amber-300 font-bold">당근</button>
+                            <button type="button" onclick="copyChannelLink('etc')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded border border-slate-700 text-amber-300 font-bold">기타</button>
                         </div>
                         <button id="btn-edit-match" onclick="openMatchModal(currentMatchId)" class="hidden w-full px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition">✏️ 일정 수정 / 삭제 / 투표 마감</button>
                     </div>
@@ -230,6 +238,28 @@
                         <li>불참 투표가 없습니다.</li>
                     </ul>
                 </div>
+
+                <!-- 일정 페이지 조회 통계 (운영진 전용) -->
+                <div id="view-stats-box" class="hidden bg-slate-950 p-4 rounded-xl border border-sky-500/30 space-y-3">
+                    <div class="flex justify-between items-center gap-2">
+                        <h4 class="font-bold text-sky-300 text-xs">📈 이 일정 페이지 조회 통계 <span class="text-slate-500 font-normal">(운영진 전용 · 운영진 본인 조회 제외)</span></h4>
+                        <button type="button" onclick="loadViewStats()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg text-[11px] border border-slate-700">↻ 새로고침</button>
+                    </div>
+                    <div id="view-stats-body" class="text-xs text-slate-300"></div>
+                </div>
+
+                <!-- 페이지 조회·유입 분석 (운영진 전용) -->
+                <details id="view-stats-card" class="hidden bg-slate-950 rounded-xl border border-sky-500/30" ontoggle="if (this.open) loadViewStats()">
+                    <summary class="p-4 flex justify-between items-center">
+                        <h3 class="font-bold text-xs text-sky-300"><i class="fa-solid fa-chart-line mr-1"></i> 페이지 조회·유입 분석 (운영진 전용)</h3>
+                        <i class="fa-solid fa-chevron-down chev text-sky-300 text-xs"></i>
+                    </summary>
+                    <div class="px-4 pb-4 space-y-3 text-xs">
+                        <label class="flex items-center gap-1.5 text-slate-300"><input type="checkbox" id="vs-staff" onchange="renderViewStats()"> 운영진 본인 조회 포함</label>
+                        <div id="vs-body" class="space-y-3 text-slate-300"><p class="text-slate-500">불러오는 중...</p></div>
+                        <p class="text-[10px] text-slate-500">※ 개별 일정 주소(?id=)로 접속한 경우만 집계되며, 같은 브라우저의 새로고침은 한 번만 셉니다. 이름은 저장하지 않고 회원 등급만 기록합니다.</p>
+                    </div>
+                </details>
 
                 <!-- 운영진 전용 버튼 그룹 -->
                 <div class="flex flex-wrap gap-2">
@@ -1076,6 +1106,8 @@
                     viewMonth = d.getMonth();
                     renderSchedule();
                     selectMatch(target.id, false);
+                    if (matchIdParam && target.id === parseInt(matchIdParam, 10)) trackMatchView(target.id);
+                    if (matchIdParam && target.id === parseInt(matchIdParam, 10)) recordMatchView(target.id);
                 } else {
                     currentMatchId = null;
                     document.getElementById('match-detail-section').classList.add('hidden');
@@ -1210,11 +1242,13 @@
             }
             document.getElementById('venue-cost').innerText = `비용: ${match.cost_type === '무료' ? '무료' : (match.cost_amount || '유료')}`;
 
-            document.getElementById('share-link-input').value = SHARE_BASE ? `${SHARE_BASE}?id=${match.id}` : `${window.location.origin}${window.location.pathname}?id=${match.id}`;
+            refreshShareLink();
             document.getElementById('btn-edit-match').classList.toggle('hidden', !isStaff());
+            document.getElementById('channel-link-row').classList.toggle('hidden', !isStaff());
             document.getElementById('btn-copy-roster').classList.toggle('hidden', !isStaff());
             document.getElementById('btn-copy-promo').classList.toggle('hidden', !isStaff());
             document.getElementById('btn-goto-team').classList.toggle('hidden', !isThreeAdminUser());
+            { const vsc = document.getElementById('view-stats-card'); vsc.classList.toggle('hidden', !isStaff()); vsc.open = false; }
 
             checkGuestSectionAvailability(match);
 
@@ -1223,6 +1257,7 @@
             tick();
             await loadMatchVotes(matchId);
 
+            loadViewStats();
             if (scroll) document.getElementById('match-detail-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
@@ -1242,6 +1277,114 @@
                 guestDetails.style.opacity = '1';
                 noticeText.innerHTML = staff ? '<span class="text-emerald-400">💡 [운영진 모드] 추가 인원은 1차로 대기자 명단에 등록되며, [참석시키기] 버튼으로 참석 명단에 반영할 수 있습니다.</span>' : '※ 모든 항목은 필수 입력입니다.';
             }
+        }
+
+        /* ===== 일정 페이지 조회 기록 / 통계 ===== */
+        function copyChannelLink(src) {
+            const base = document.getElementById('share-link-input').value;
+            const link = base + (base.includes('?') ? '&' : '?') + 'src=' + src;
+            navigator.clipboard.writeText(link).then(() => alert(`[${src}] 채널용 링크가 복사되었습니다.\n${link}`));
+        }
+
+        // ?id= 가 붙은 개별 URL 로 들어왔을 때만 1회 기록 (같은 탭 새로고침은 중복 제외, 운영진·미리보기 제외)
+        async function recordMatchView(matchId) {
+            try {
+                if (!matchId) return;
+                const q = new URLSearchParams(window.location.search);
+                if (q.get('view')) return;
+                if (currentUser && STAFF_ROLES.includes(currentUser.role)) return;
+                const key = 'tenfc_mv_' + matchId;
+                if (sessionStorage.getItem(key)) return;
+                sessionStorage.setItem(key, '1');
+
+                let vid = localStorage.getItem('tenfc_vid');
+                if (!vid) {
+                    vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+                    localStorage.setItem('tenfc_vid', vid);
+                }
+                const ua = navigator.userAgent || '';
+                const clean = (v, re, n) => String(v || '').replace(re, '').slice(0, n);
+                let src = clean(q.get('src'), /[^A-Za-z0-9_\-가-힣]/g, 20);
+                let host = clean(q.get('ref'), /[^A-Za-z0-9.\-]/g, 60);
+                if (!host && document.referrer) {
+                    try { host = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {}
+                }
+                if (host && (host === location.hostname || host.endsWith('workers.dev'))) host = '';
+                if (!src) {
+                    if (/KAKAOTALK/i.test(ua)) src = '카카오톡 앱';
+                    else if (/NAVER\(inapp/i.test(ua)) src = '네이버 앱';
+                    else if (/Instagram/i.test(ua)) src = '인스타그램 앱';
+                    else if (/FBAN|FBAV/i.test(ua)) src = '페이스북 앱';
+                }
+                const role = currentUser ? currentUser.role : null;
+                const audience = !currentUser ? 'anonymous' : ((role === 'guest' || role === 'acquaintance') ? 'guest' : 'member');
+                await supabaseClient.from('match_views').insert([{
+                    match_id: matchId,
+                    visitor_id: vid,
+                    audience: audience,
+                    device: /Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'pc',
+                    src: src,
+                    referrer_host: host
+                }]);
+            } catch (e) { console.warn('조회 기록 실패:', e); }
+        }
+
+        const VS_SRC_LABEL = { kakao: '카톡 링크 (채널 표시)', openchat: '오픈톡방 (채널 표시)', daangn: '당근 (채널 표시)', etc: '기타 (채널 표시)' };
+        const VS_AUD_LABEL = { anonymous: '비회원 (미로그인)', member: '정회원', guest: '용병·지인 계정' };
+        const VS_DEV_LABEL = { mobile: '모바일', pc: 'PC' };
+        function vsBars(title, rows, labels) {
+            const list = Array.isArray(rows) ? rows : [];
+            if (!list.length) return '';
+            const max = Math.max(...list.map(r => r.n), 1);
+            return `<div><p class="font-bold text-slate-200 mb-1">${title}</p>` + list.map(r => {
+                const label = Object.prototype.hasOwnProperty.call(labels, r.k) ? labels[r.k] : r.k;
+                return `<div class="flex items-center gap-2 mb-1"><span class="w-36 shrink-0 truncate" title="${esc(label)}">${esc(label)}</span><div class="flex-1 h-2 bg-slate-800 rounded"><div class="h-2 rounded bg-sky-500" style="width:${Math.round(r.n / max * 100)}%"></div></div><span class="w-8 text-right">${r.n}</span></div>`;
+            }).join('') + '</div>';
+        }
+        async function loadViewStats() {
+            const box = document.getElementById('view-stats-box');
+            if (!box) return;
+            if (!isStaff() || !currentMatchId) { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            const body = document.getElementById('view-stats-body');
+            const matchId = currentMatchId;
+            const tok = localStorage.getItem('tenfc_stat_token');
+            if (!tok) { body.innerHTML = '<p class="text-amber-300">조회 권한 확인값이 없습니다. 로그아웃 후 다시 로그인해 주세요.</p>'; return; }
+            body.textContent = '불러오는 중...';
+            const { data, error } = await supabaseClient.rpc('match_view_stats', { p_token: tok, p_match_id: matchId });
+            if (matchId !== currentMatchId) return;
+            if (error) {
+                const msg = /unauthorized/i.test(error.message) ? '권한이 없거나 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.'
+                    : (/function|does not exist|schema cache/i.test(error.message) ? '통계 함수가 아직 설치되지 않았습니다. (match_views.sql 실행 필요)' : error.message);
+                body.innerHTML = `<p class="text-rose-300">${esc(msg)}</p>`;
+                return;
+            }
+            const d = data || {};
+            if (!d.total) {
+                body.innerHTML = '<p class="text-slate-400">아직 기록된 조회가 없습니다. (공유 링크 등 <b>?id=</b>가 붙은 주소로 접속한 방문부터 집계됩니다)</p>';
+                return;
+            }
+            body.innerHTML = `
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><p class="text-[10px] text-slate-400">총 조회수</p><p class="text-lg font-black text-sky-300">${d.total}</p></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><p class="text-[10px] text-slate-400">순 방문자</p><p class="text-lg font-black text-emerald-300">${d.unique}</p></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><p class="text-[10px] text-slate-400">첫 / 마지막 조회</p><p class="text-[11px] font-bold text-slate-200">${fmtVoteTime(d.first)}<br>${fmtVoteTime(d.last)}</p></div>
+                </div>
+                <div class="space-y-3">
+                    ${vsBars('유입경로', d.by_source, VS_SRC_LABEL)}
+                    ${vsBars('접속자 구분', d.by_audience, VS_AUD_LABEL)}
+                    ${vsBars('접속 기기', d.by_device, VS_DEV_LABEL)}
+                    ${vsBars('날짜별 조회 (최근 30일)', d.by_day, {})}
+                </div>
+                <p class="text-[10px] text-slate-500 mt-2">※ 카톡·당근 앱 안에서 열면 유입경로가 비는 경우가 많아, 채널별 링크(&amp;src=…)로 공유하면 더 정확합니다.</p>`;
+        }
+
+        function refreshShareLink() {
+            const m = currentMatch();
+            if (!m) return;
+            const src = document.getElementById('share-src').value;
+            const base = SHARE_BASE ? `${SHARE_BASE}?id=${m.id}` : `${window.location.origin}${window.location.pathname}?id=${m.id}`;
+            document.getElementById('share-link-input').value = base + (src ? '&src=' + src : '');
         }
 
         function copyShareLink() {
@@ -1555,6 +1698,7 @@
         async function deleteMatch() {
             if (!isStaff() || !editingMatchId) return;
             if (!confirm('이 일정과 모든 투표 기록이 삭제됩니다. 정말 삭제할까요?')) return;
+            await supabaseClient.from('match_views').delete().eq('match_id', editingMatchId);
             const { error: vErr } = await supabaseClient.from('match_votes').delete().eq('match_id', editingMatchId);
             if (vErr) { alert('투표 기록 삭제 실패: ' + vErr.message); return; }
             const { error } = await supabaseClient.from('matches').delete().eq('id', editingMatchId);
@@ -2109,6 +2253,98 @@ if (isGuestish) parts.push(`실력:${v.guest_skill || '중'}`);
                 `✅ 참석 (${L.confirmed.length}명)\n` + (L.confirmed.length ? L.confirmed.map(line).join('\n') : '없음') + '\n\n' +
                 `⏳ 대기 (${L.waiting.length}명)\n` + (L.waiting.length ? L.waiting.map(line).join('\n') : '없음');
         }
+        /* ===== 일정 페이지 조회·유입 기록 / 분석 (운영진 전용 조회) ===== */
+        function trackMatchView(matchId) {
+            try {
+                const p = new URLSearchParams(location.search);
+                if (p.get('view')) return; // 주관리자 미리보기는 기록하지 않음
+                const key = 'tenfc_mv_' + matchId;
+                if (sessionStorage.getItem(key)) return; // 같은 브라우저 세션의 새로고침은 1회만
+                sessionStorage.setItem(key, '1');
+                let vid = localStorage.getItem('tenfc_vid');
+                if (!vid) {
+                    vid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (String(Date.now()) + Math.random().toString(36).slice(2));
+                    localStorage.setItem('tenfc_vid', vid);
+                }
+                const ua = navigator.userAgent || '';
+                const inapp = /KAKAOTALK/i.test(ua) ? 'kakaotalk' : /NAVER/i.test(ua) ? 'naver' : /Instagram/i.test(ua) ? 'instagram' : /FBAN|FBAV/i.test(ua) ? 'facebook' : /Line\//i.test(ua) ? 'line' : '';
+                let ref = '';
+                try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+                const roleMap = { admin: '주관리자', sub_admin: '부관리자', member: '정회원', guest: '용병', acquaintance: '지인' };
+                supabaseClient.from('match_views').insert([{
+                    match_id: matchId,
+                    visitor_id: vid,
+                    viewer_type: currentUser ? (roleMap[currentUser.role] || '정회원') : '비회원',
+                    is_staff: isStaff(),
+                    src: (p.get('src') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20),
+                    via: (p.get('via') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 10),
+                    referrer: ref.slice(0, 100),
+                    inapp: inapp,
+                    device: /Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'pc'
+                }]).then(({ error }) => { if (error) console.warn('조회 기록 실패:', error.message); });
+            } catch (e) { console.warn('조회 기록 오류:', e); }
+        }
+
+        let viewStatsRows = [];
+        const VIEW_CHANNELS = { kakao: '카카오톡 단톡방', openchat: '오픈톡방', daangn: '당근', plab: '플랩' };
+        function viewSourceLabel(r) {
+            if (r.src) return VIEW_CHANNELS[r.src] || ('채널: ' + r.src);
+            const ref = r.referrer || '';
+            const isWorker = /workers\.dev$/.test(ref);
+            if (ref && ref === location.hostname) return '사이트 내부 이동';
+            if (ref && !isWorker) return '외부: ' + ref;
+            if (r.inapp === 'kakaotalk') return '카카오톡 앱 (채널 미지정·추정)';
+            if (r.inapp) return r.inapp + ' 앱';
+            if (r.via === 'share' || isWorker) return '공유링크 (채널 미지정)';
+            return '직접 접속·알 수 없음';
+        }
+        async function loadViewStats() {
+            if (!isStaff() || !currentMatchId) return;
+            const body = document.getElementById('vs-body');
+            body.innerHTML = '<p class="text-slate-500">불러오는 중...</p>';
+            let rows = [];
+            for (let from = 0; ; from += 1000) {
+                const { data, error } = await supabaseClient.from('match_views').select('*').eq('match_id', currentMatchId).order('created_at', { ascending: true }).range(from, from + 999);
+                if (error) { body.innerHTML = `<p class="text-rose-400">조회 기록을 불러오지 못했습니다: ${esc(error.message)}</p>`; return; }
+                rows = rows.concat(data || []);
+                if (!data || data.length < 1000) break;
+            }
+            viewStatsRows = rows;
+            renderViewStats();
+        }
+        function renderViewStats() {
+            const body = document.getElementById('vs-body');
+            if (!body) return;
+            const incStaff = document.getElementById('vs-staff').checked;
+            const rows = viewStatsRows.filter(r => incStaff || !r.is_staff);
+            if (!rows.length) { body.innerHTML = '<p class="text-slate-500">아직 집계된 조회가 없습니다.</p>'; return; }
+            const total = rows.length;
+            const uniq = new Set(rows.map(r => r.visitor_id)).size;
+            const countBy = fn => {
+                const m = new Map();
+                rows.forEach(r => { const k = fn(r); m.set(k, (m.get(k) || 0) + 1); });
+                return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+            };
+            const bars = (entries, color) => entries.map(([k, v]) => `
+                <div><div class="flex justify-between"><span>${esc(k)}</span><span class="text-slate-400">${v}회 · ${Math.round(v / total * 100)}%</span></div>
+                <div class="h-1.5 bg-slate-800 rounded"><div class="h-1.5 rounded ${color}" style="width:${Math.round(v / total * 100)}%"></div></div></div>`).join('');
+            const kstDay = iso => new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+            const byDay = new Map();
+            rows.forEach(r => { const d = kstDay(r.created_at); byDay.set(d, (byDay.get(d) || 0) + 1); });
+            const dayList = Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
+            const maxDay = Math.max(...dayList.map(x => x[1]));
+            const dayHtml = dayList.map(([d, v]) => `<div class="flex items-center gap-2"><span class="w-16 text-slate-400">${d.slice(5)}</span><div class="flex-1 h-1.5 bg-slate-800 rounded"><div class="h-1.5 rounded bg-sky-500" style="width:${Math.round(v / maxDay * 100)}%"></div></div><span class="w-8 text-right">${v}</span></div>`).join('');
+            body.innerHTML = `
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 text-center"><p class="text-[11px] text-slate-400">총 조회수</p><p class="text-xl font-black text-sky-300">${total}</p></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 text-center"><p class="text-[11px] text-slate-400">순 방문자</p><p class="text-xl font-black text-emerald-300">${uniq}</p></div>
+                </div>
+                <div class="space-y-1.5"><p class="font-bold text-white">🔗 유입경로</p>${bars(countBy(viewSourceLabel), 'bg-amber-500')}</div>
+                <div class="space-y-1.5"><p class="font-bold text-white">👤 조회자 구분</p>${bars(countBy(r => r.viewer_type), 'bg-emerald-500')}</div>
+                <div class="space-y-1.5"><p class="font-bold text-white">📱 기기</p>${bars(countBy(r => r.device === 'mobile' ? '모바일' : 'PC'), 'bg-violet-500')}</div>
+                <div class="space-y-1.5"><p class="font-bold text-white">📅 일자별 조회 (최근 14일)</p>${dayHtml}</div>`;
+        }
+
         function copyRosterText() {
             const m = currentMatch();
             if (!m || !lastLists) return;
@@ -2129,7 +2365,7 @@ if (isGuestish) parts.push(`실력:${v.guest_skill || '중'}`);
             const venueAddress = m.venues && m.venues.address ? m.venues.address : '정보 없음';
             const venueParking = m.venues && m.venues.parking_info ? m.venues.parking_info : '정보 없음';
             const costStr = m.cost_type === '무료' ? '무료' : (m.cost_amount || '유료');
-            const shareUrl = SHARE_BASE ? `${SHARE_BASE}?id=${m.id}` : `${window.location.origin}${window.location.pathname}?id=${m.id}`;
+            const shareUrl = (SHARE_BASE ? `${SHARE_BASE}?id=${m.id}` : `${window.location.origin}${window.location.pathname}?id=${m.id}`) + '&src=openchat';
 
             const promoText = `<용병모집>
 일시 : ${dateStr}
@@ -2144,7 +2380,7 @@ if (isGuestish) parts.push(`실력:${v.guest_skill || '중'}`);
 주차장 넓고, 잔디&조명 최근에 교체하여 쾌적합니다.
 
 운동 참여 간편 신청 URL:
-${shareUrl}
+${shareUrl}&src=openchat
 
 위의 URL로 신청 후 1:1톡으로 신청자명 톡 한번 부탁드립니다.`;
 

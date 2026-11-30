@@ -97,7 +97,7 @@
                 <a href="polls.html" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition shadow">🗳️ 투표</a>
                 <a href="rating_vote.html" class="rating-link hidden px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition shadow">⭐ 평점관리</a>
                 <a href="#" target="_blank" rel="noopener noreferrer" class="stats-link stats-link-member hidden px-3 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-lg transition">📊 팀 집계</a>
-                <a href="store.html" class="rating-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
+                <a href="store.html" class="points-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
                 <button onclick="openPwModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg transition">비밀번호 변경</button>
                 <button onclick="logout()" class="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-800/60 text-rose-300 text-xs rounded-lg transition border border-rose-700/50">로그아웃</button>
             </div>
@@ -234,7 +234,7 @@
                 <a href="polls.html" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition shadow">🗳️ 투표</a>
                 <a href="rating_vote.html" class="rating-link hidden px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-lg transition shadow">⭐ 평점관리</a>
                 <a href="#" target="_blank" rel="noopener noreferrer" class="stats-link px-3 py-1.5 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-lg transition">📊 팀 집계</a>
-                <a href="store.html" class="rating-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
+                <a href="store.html" class="points-link hidden px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold rounded-lg transition shadow">🎁 포인트</a>
                 <button onclick="switchToMyPage()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg transition">내 마이페이지 보기</button>
                 <button onclick="logout()" class="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-800/60 text-rose-300 text-xs rounded-lg transition border border-rose-700/50">로그아웃</button>
             </div>
@@ -254,6 +254,7 @@
                 <button onclick="batchAdjustRating('up')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded shadow transition">선택 평점 일괄 상향 (▲)</button>
                 <button onclick="batchAdjustRating('down')" class="px-3 py-1.5 bg-rose-800 hover:bg-rose-700 text-white font-bold text-xs rounded shadow transition">선택 평점 일괄 하향 (▼)</button>
                 <button onclick="applyBatchAttendance()" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded shadow transition">선택 멤버 출석 반영 (+1)</button>
+                <button onclick="deleteSelectedMembers()" class="px-3 py-1.5 bg-rose-950/70 hover:bg-rose-800 border border-rose-700/60 text-rose-300 font-bold text-xs rounded shadow transition">🗑️ 선택 멤버 삭제</button>
             </div>
         </div>
 
@@ -449,6 +450,7 @@
                     <textarea id="edit-feedback" rows="3" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white"></textarea>
                 </div>
                 <div class="flex gap-2 pt-2">
+                    <button type="button" id="edit-delete-btn" onclick="deleteMemberFromModal()" class="py-2 px-3 bg-rose-900/60 hover:bg-rose-700 border border-rose-700/60 text-rose-200 text-xs font-bold rounded">🗑️ 삭제</button>
                     <button type="button" onclick="closeAdminModal()" class="flex-1 py-2 bg-slate-700 text-slate-300 text-xs rounded">취소</button>
                     <button type="submit" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded">저장하기</button>
                 </div>
@@ -481,7 +483,7 @@
         </div>
     </div>
 
-    <script src="tf_points.js?v=6"></script>
+    <script src="tf_points.js?v=7"></script>
     <script>
         const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
@@ -897,7 +899,7 @@
             else if (user.role === 'guest') roleText = '용병';
             else if (user.role === 'acquaintance') roleText = '지인';
             document.getElementById('prof-role').innerText = roleText;
-            { const pc = document.getElementById('points-card'); const ok = isRealAdmin() && TFP.canEarn(user); pc.classList.toggle('hidden', !ok);
+            { const pc = document.getElementById('points-card'); const ok = canSeePoints() && TFP.canEarn(user); pc.classList.toggle('hidden', !ok);
               if (ok) TFP.balance(supabaseClient, user.name).then(b => { document.getElementById('points-balance').innerText = b; }); }
             updateTopLinks();
 
@@ -1041,8 +1043,12 @@
             document.querySelectorAll('.rating-link').forEach(el => {
                 el.classList.toggle('hidden', !(currentUser && currentUser.role === 'admin'));
             });
+            const showPts = canSeePoints();
+            document.querySelectorAll('.points-link').forEach(el => el.classList.toggle('hidden', !showPts));
+            if (!showPts) { const pc = document.getElementById('points-card'); if (pc) pc.classList.add('hidden'); }
         }
 
+        function canSeePoints() { return isRealAdmin() && !!currentUser && currentUser.name === localStorage.getItem('tenfc_logged_user'); }
         function isRealAdmin() { const u = membersData.find(m => m.name === localStorage.getItem('tenfc_logged_user')); return !!u && u.role === 'admin'; }
         let pointBalances = {}, pointsFetching = false, pointsLoaded = false, pointsError = false;
         async function refreshPoints() {
@@ -1070,7 +1076,7 @@
             const thRatingHeader = document.getElementById('th-rating-header');
             const thAction = document.getElementById('th-action');
             const thLoginTracking = document.getElementById('th-login-tracking');
-            const thPts = document.getElementById('th-points'); if (thPts) thPts.style.display = isAdmin ? '' : 'none';
+            const thPts = document.getElementById('th-points'); if (thPts) thPts.style.display = (isAdmin && isRealAdmin()) ? '' : 'none';
 
             if (isAdmin) {
                 if (actionBar) actionBar.classList.remove('hidden');
@@ -1137,7 +1143,21 @@
             const tbody = document.getElementById('admin-member-list');
             tbody.innerHTML = '';
 
+            const groupCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            displayList.forEach(m => { groupCount[getMemberGroupRank(m)]++; });
+            let lastGroup = 0;
+
             displayList.forEach(m => {
+                const grp = getMemberGroupRank(m);
+                if (grp !== 1 && grp !== lastGroup) {
+                    const open = adminGroupOpen[grp];
+                    const hr = document.createElement('tr');
+                    hr.className = 'bg-slate-800/80 cursor-pointer hover:bg-slate-700/80';
+                    hr.onclick = () => toggleAdminGroup(grp);
+                    hr.innerHTML = `<td colspan="10" class="p-3 text-xs font-bold text-slate-200 select-none">${GROUP_LABEL[grp]} <span class="text-slate-400 font-normal">${groupCount[grp]}명</span> <span class="float-right text-slate-400">${open ? '접기 ▲' : '펼치기 ▼'}</span></td>`;
+                    tbody.appendChild(hr);
+                }
+                lastGroup = grp;
                 const attRate = teamTotalMatches > 0 ? Math.round((m.attendedMatches / teamTotalMatches) * 100) : 0;
                 let roleBadge = '';
                 if (m.isWithdrawn) roleBadge = '<span class="text-rose-400 text-[10px] ml-1 font-bold">(탈퇴)</span>';
@@ -1171,7 +1191,7 @@
 
                 rowHtml += `
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span></td>
-                    ${isAdmin ? `<td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400 text-[10px]">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>` : ''}
+                    ${isAdmin && isRealAdmin() ? `<td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400 text-[10px]">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>` : ''}
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.fullPhone && m.fullPhone.replace(/[^0-9+]/g, '').length >= 7 ? `<a href="tel:${m.fullPhone.replace(/[^0-9+]/g, '')}" onclick="event.stopPropagation()" class="underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-300">${m.fullPhone}</a>` : (m.fullPhone || '-')}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></td>
                 `;
 
@@ -1191,8 +1211,48 @@
                 }
 
                 tr.innerHTML = rowHtml;
+                if (grp !== 1 && !adminGroupOpen[grp]) tr.classList.add('hidden');
                 tbody.appendChild(tr);
             });
+        }
+
+        async function deleteMembersByNames(names) {
+            if (!currentUser || currentUser.role !== 'admin') { alert('⚠️ 멤버 삭제는 주관리자만 가능합니다.'); return false; }
+            const targets = names.map(n => membersData.find(m => m.name === n)).filter(Boolean);
+            const blocked = targets.filter(m => m.name === currentUser.name || m.role === 'admin');
+            const ok = targets.filter(m => !blocked.includes(m));
+            if (blocked.length) alert(`다음 멤버는 삭제할 수 없어 제외합니다. (본인 및 주관리자는 먼저 회원구분을 변경해야 합니다)\n- ${blocked.map(m => m.name).join(', ')}`);
+            if (!ok.length) return false;
+            if (!confirm(`⚠️ 아래 ${ok.length}명을 완전히 삭제합니다. 되돌릴 수 없습니다.\n(단순 탈퇴 처리는 '수정'에서 탈퇴 체크를 사용하세요)\n\n${ok.map(m => '- ' + m.name).join('\n')}`)) return false;
+            if (!confirm(`정말 삭제할까요? (${ok.length}명)`)) return false;
+            const { data, error } = await supabaseClient.from('members').delete().in('name', ok.map(m => m.name)).select('name');
+            if (error) { alert('삭제 실패: ' + error.message); return false; }
+            const done = new Set((data || []).map(r => r.name));
+            if (done.size !== ok.length) alert(`일부만 삭제되었습니다. (${done.size}/${ok.length}) 권한(RLS) 설정을 확인해 주세요.`);
+            membersData = membersData.filter(m => !done.has(m.name));
+            recomputeTeamSummary();
+            alert(`🗑️ ${done.size}명이 삭제되었습니다.`);
+            loadAdminDashboard();
+            return done.size > 0;
+        }
+        async function deleteSelectedMembers() {
+            const names = Array.from(document.querySelectorAll('.member-checkbox:checked')).map(cb => cb.value);
+            if (!names.length) { alert('삭제할 멤버를 체크해주세요.'); return; }
+            await deleteMembersByNames(names);
+        }
+        async function deleteMemberFromModal() {
+            const name = document.getElementById('edit-member-name').value;
+            if (!name) return;
+            if (await deleteMembersByNames([name])) closeAdminModal();
+        }
+
+        // 정회원 외 구분(용병/지인/탈퇴)은 기본 접힘, 눌러서 펼침
+        const adminGroupOpen = { 2: false, 3: false, 4: false };
+        const GROUP_LABEL = { 2: '🟡 용병', 3: '🟣 지인', 4: '⚪ 탈퇴 멤버' };
+        function toggleAdminGroup(g) {
+            adminGroupOpen[g] = !adminGroupOpen[g];
+            if (!adminGroupOpen[g]) membersData.forEach(m => { if (getMemberGroupRank(m) === g) { const cb = Array.from(document.querySelectorAll('.member-checkbox')).find(c => c.value === m.name); if (cb) cb.checked = false; } });
+            loadAdminDashboard();
         }
 
         function openLineupModal() { document.getElementById('lineup-textarea').value = ''; document.getElementById('lineup-modal').classList.remove('hidden'); }
@@ -1369,8 +1429,8 @@
             openSubAdminManageModal();
         }
 
-        function toggleSelectAll(master) { document.querySelectorAll('.member-checkbox').forEach(cb => cb.checked = master.checked); }
-        function toggleAllCheckboxes(status) { document.querySelectorAll('.member-checkbox').forEach(cb => cb.checked = status); }
+        function toggleSelectAll(master) { document.querySelectorAll('.member-checkbox').forEach(cb => { cb.checked = master.checked && cb.closest('tr') && !cb.closest('tr').classList.contains('hidden'); }); }
+        function toggleAllCheckboxes(status) { document.querySelectorAll('.member-checkbox').forEach(cb => { cb.checked = status && cb.closest('tr') && !cb.closest('tr').classList.contains('hidden'); }); }
 
         function exportMemberTextData() {
             const now = new Date();

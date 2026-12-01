@@ -392,7 +392,6 @@ function render() {
 
 function cardHtml(v, locked, idx = 0) {
     const likes = v.liked_by || [];
-    const dislikes = v.disliked_by || [];
     const favs = v.favorited_by || [];
     const score = likes.length + favs.length;
 
@@ -414,7 +413,6 @@ function cardHtml(v, locked, idx = 0) {
     }
 
     const isLiked = likes.includes(me.name);
-    const isDisliked = dislikes.includes(me.name);
     const isFav = favs.includes(me.name);
     const editable = canEditVideo(v);
     const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
@@ -451,9 +449,6 @@ function cardHtml(v, locked, idx = 0) {
                 <button onclick="toggleMark(${v.id}, 'like')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isLiked ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">
                     👍 유용해요 ${likes.length}
                 </button>
-                <button onclick="toggleMark(${v.id}, 'dislike')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isDisliked ? 'bg-rose-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-400'}">
-                    👎 별로에요 ${dislikes.length}
-                </button>
             </div>
             <div class="flex items-center gap-1">
                 <button onclick="toggleMark(${v.id}, 'favorite')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isFav ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-amber-300'}">
@@ -472,26 +467,20 @@ async function toggleMark(id, kind) {
     if (!v) return;
 
     let liked = [...(v.liked_by || [])];
-    let disliked = [...(v.disliked_by || [])];
     let favs = [...(v.favorited_by || [])];
 
     if (kind === 'like') {
         liked = liked.includes(me.name) ? liked.filter(n => n !== me.name) : [...liked, me.name];
-        disliked = disliked.filter(n => n !== me.name);
-    } else if (kind === 'dislike') {
-        disliked = disliked.includes(me.name) ? disliked.filter(n => n !== me.name) : [...disliked, me.name];
-        liked = liked.filter(n => n !== me.name);
     } else if (kind === 'favorite') {
         favs = favs.includes(me.name) ? favs.filter(n => n !== me.name) : [...favs, me.name];
     }
 
     v.liked_by = liked;
-    v.disliked_by = disliked;
     v.favorited_by = favs;
     render();
 
     const { error } = await sb.from('tenfc_videos')
-        .update({ liked_by: liked, disliked_by: disliked, favorited_by: favs })
+        .update({ liked_by: liked, favorited_by: favs })
         .eq('id', id);
     if (error) {
         alert('반영 실패: ' + error.message);

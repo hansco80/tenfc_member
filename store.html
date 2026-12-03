@@ -53,8 +53,8 @@
             <p>🗳️ 운동 출석 투표 <b class="text-emerald-400">+<span data-pt="vote"></span>점</b> <span class="text-slate-500">(제한 없음 · 경기마다)</span></p>
             <p>⚽ 실제 운동 참여 <b class="text-emerald-400">+<span data-pt="attend"></span>점</b></p>
             <p>🏆 우승팀 참여 <b class="text-emerald-400">+<span data-pt="champ"></span>점</b></p>
-            <p>📈 평점 상향 조정 <b class="text-emerald-400">+<span data-pt="rating"></span>점</b></p>
             <p>📊 투표(설문) 참여 <b class="text-emerald-400">+<span data-pt="poll"></span>점</b></p>
+            <p>📺 영상 등록 <b class="text-emerald-400">+<span data-pt="video">2</span>점</b> <span class="text-slate-500">(하루 최대 5건)</span></p>
         </div>
 
         <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3">
@@ -117,15 +117,15 @@
             const isStaff = u => ['admin', 'sub_admin'].includes(roleOf(u));
             const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
             const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
-                       const ITEMS = [
-    { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
-    { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
-    { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-{ key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
-{ key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: u => !!u }, // 원하는 권한 조건으로 지정
-    { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
-    { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
-];
+            const ITEMS = [
+                { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+                { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+                { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+                { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: u => !!u },
+                { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
+                { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
+            ];
 
             // 저장된 로그인 사용자 + (주관리자 한정) ?view= 미리보기 대상 결정
             function resolveUser(members) {
@@ -174,7 +174,10 @@ const STATUS = { requested: ['교환 신청중', 'text-amber-300'], delivered: [
 let me = null, real = null, items = [], members = [];
 
 async function init() {
-    document.querySelectorAll('[data-pt]').forEach(el => { el.textContent = TFP.POINTS[el.dataset.pt]; });
+    document.querySelectorAll('[data-pt]').forEach(el => {
+        const val = TFP.POINTS?.[el.dataset.pt];
+        if (val !== undefined && val !== null) el.textContent = val;
+    });
     const { data } = await sb.from('members').select('id,name,role,is_withdrawn');
     members = data || [];
     const r = TF.resolveUser(members);

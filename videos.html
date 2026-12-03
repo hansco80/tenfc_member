@@ -565,7 +565,7 @@ async function submitVideo(e) {
         if (TFP.canEarn(me)) {
             const ok = await TFP.award(sb, me, 'video:' + inserted.id, VIDEO_POINTS, '풋살 영상 등록: ' + inserted.title);
             if (ok) {
-                msg += ` (+${VIDEO_POINTS}점 적립)`;
+                msg += ``;
             }
         }
         alert(msg);

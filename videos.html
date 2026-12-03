@@ -207,15 +207,16 @@
         const isStaff = u => ['admin', 'sub_admin'].includes(roleOf(u));
         const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
         const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
-        const ITEMS = [
-            { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
-            { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
-            { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-            { key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: () => true },
-            { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
-            { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
-            { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
-        ];
+                  const ITEMS = [
+    { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+    { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+    { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+{ key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+{ key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: u => !!u }, // 원하는 권한 조건으로 지정
+    { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
+    { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
+];
+
         function resolveUser(members) {
             const find = n => (n ? members.find(m => m.name === n && !gone(m)) : null) || null;
             const saved = find(localStorage.getItem('tenfc_logged_user'));

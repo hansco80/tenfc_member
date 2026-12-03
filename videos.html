@@ -27,7 +27,7 @@
     <header class="flex flex-col md:flex-row justify-between items-center bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-xl gap-4">
         <div>
             <h1 class="text-2xl font-black text-emerald-400">📺 TenFC 풋살 영상</h1>
-            <p class="text-xs text-slate-400">접속자: <span class="tf-user text-emerald-400 font-bold">비회원 (방문자)</span> <span id="my-point-badge" class="hidden text-pink-300 font-bold ml-1"></span></p>
+            <p class="text-xs text-slate-400">접속자: <span class="tf-user text-emerald-400 font-bold">비회원 (방문자)</span></p>
         </div>
         <div class="flex gap-2 flex-wrap justify-center md:justify-end">
             <span class="tf-nav-slot contents"></span>
@@ -48,9 +48,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
             <div>
                 <h2 class="font-bold text-white text-base">팀원 추천 풋살 영상</h2>
-                <p class="text-xs text-slate-400">영상 등록 시 <b class="text-emerald-400">+<span id="pt-video">2</span>점</b> 적립 · 중복 영상 불가 · 하루 최대 5개 (최고관리자 무제한)</p>
+                <p class="text-xs text-slate-400">하루 최대 5개 등록 가능</p>
             </div>
-            <button onclick="openSubmitModal()" class="tf-btn tf-primary px-4 py-2.5 text-sm">➕ 영상 올리기 (+2점)</button>
+            <button onclick="openSubmitModal()" class="tf-btn tf-primary px-4 py-2.5 text-sm">➕ 영상 올리기</button>
         </div>
 
         <!-- 기간/정렬 탭 -->
@@ -211,8 +211,8 @@
             { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
             { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
             { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-            { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
             { key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: () => true },
+            { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
             { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
             { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
         ];
@@ -271,7 +271,6 @@ function canEditVideo(v) {
 }
 
 async function init() {
-    $('pt-video').textContent = VIDEO_POINTS;
     const { data } = await sb.from('members').select('id,name,role,is_withdrawn');
     members = data || [];
     const r = TF.resolveUser(members);
@@ -285,16 +284,8 @@ async function init() {
     } else {
         $('guest-gate').classList.add('hidden');
         $('member-bar').classList.remove('hidden');
-        await refreshPointsBadge();
     }
     await loadVideos();
-}
-
-async function refreshPointsBadge() {
-    if (!me || !TFP.canEarn(me)) return;
-    const bal = await TFP.balance(sb, me.name);
-    $('my-point-badge').textContent = `· ${TFP.fmt(bal)}점`;
-    $('my-point-badge').classList.remove('hidden');
 }
 
 async function logout() {
@@ -575,7 +566,6 @@ async function submitVideo(e) {
             const ok = await TFP.award(sb, me, 'video:' + inserted.id, VIDEO_POINTS, '풋살 영상 등록: ' + inserted.title);
             if (ok) {
                 msg += ` (+${VIDEO_POINTS}점 적립)`;
-                await refreshPointsBadge();
             }
         }
         alert(msg);

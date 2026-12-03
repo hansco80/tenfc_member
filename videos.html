@@ -95,7 +95,7 @@
 <div id="submit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
     <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
         <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
-            <h3 class="font-bold text-base text-white">📺 풋살 영상 등록 <span class="text-xs text-emerald-400 ml-1">+2점</span></h3>
+            <h3 class="font-bold text-base text-white">📺 풋살 영상 등록</h3>
             <button onclick="closeSubmitModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
         </div>
         <form id="video-form" onsubmit="submitVideo(event)" class="p-5 space-y-4">
@@ -134,7 +134,7 @@
 
             <div class="flex gap-2 pt-1">
                 <button type="button" onclick="closeSubmitModal()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">취소</button>
-                <button id="btn-submit" type="submit" class="flex-2 w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">등록하기 (+2점)</button>
+                <button id="btn-submit" type="submit" class="flex-2 w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">등록하기</button>
             </div>
         </form>
     </div>
@@ -573,7 +573,7 @@ async function submitVideo(e) {
         await loadVideos();
     } finally {
         btn.disabled = false;
-        btn.textContent = '등록하기 (+2점)';
+        btn.textContent = '등록하기';
     }
 }
 

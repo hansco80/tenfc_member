@@ -687,6 +687,17 @@
             if (await saveTeamTotal(v)) loadAdminDashboard();
         }
 
+        // 모바일 관리자 메뉴의 추가 관리 항목 펼치기/접기
+        function toggleAdminExtraBar() {
+            const extraBar = document.getElementById('admin-extra-bar');
+            const toggleBtn = document.getElementById('admin-bar-toggle-btn');
+            if (!extraBar || !toggleBtn) return;
+
+            const isHidden = extraBar.classList.toggle('hidden');
+            toggleBtn.textContent = isHidden ? '펼치기 ▼' : '접기 ▲';
+            toggleBtn.setAttribute('aria-expanded', String(!isHidden));
+        }
+
         function recomputeTeamSummary() {
             const maxAtt = Math.max(0, ...membersData.map(m => Number(m.attendedMatches) || 0));
             teamTotalMatches = Math.max(maxAtt, Number(manualTeamTotalFloor) || 0);
@@ -1301,14 +1312,6 @@
                     return currentSortOrder === 'asc' ? valA - valB : valB - valA;
                 }
                 return 0;
-           
-                function toggleAdminExtraBar() {
-            const extraBar = document.getElementById('admin-extra-bar');
-            const toggleBtn = document.getElementById('admin-bar-toggle-btn');
-            if (!extraBar || !toggleBtn) return;
-            const isHidden = extraBar.classList.toggle('hidden');
-            toggleBtn.textContent = isHidden ? '펼치기 ▼' : '접기 ▲';
-        }
             });
 
             ['name', 'birth', 'rating', 'attendance', 'points', 'loginCount'].forEach(f => {

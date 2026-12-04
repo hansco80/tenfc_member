@@ -254,12 +254,13 @@
                 </details>
 
                 <!-- 운영진 전용 버튼 그룹 -->
-                <div class="flex flex-wrap gap-2">
-                    <button id="btn-copy-roster" onclick="copyRosterText()" class="hidden px-4 py-2 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold rounded-xl text-xs transition border border-slate-700">📋 참석·대기 명단 텍스트 복사</button>
-                    <button id="btn-goto-team" onclick="goTeamBuild()" class="hidden px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs transition shadow-md">⚽ 이 일정으로 팀짜기</button>
-                    <button id="btn-copy-promo" onclick="copyPromoText()" class="hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition shadow-md">📢 오픈톡방 홍보용 맞춤글</button>
-                    <button id="btn-unvoted" onclick="toggleUnvotedPanel()" class="hidden px-4 py-2 bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold rounded-xl text-xs transition border border-slate-700">🔍 미투표 정회원 조회</button>
-                </div>
+             <!-- 운영진 전용 버튼 그룹 -->
+<div class="grid grid-cols-2 gap-2">
+    <button id="btn-copy-roster" onclick="copyRosterText()" class="hidden px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold rounded-xl text-xs transition border border-slate-700 text-center">📋 참석·대기 명단 텍스트 복사</button>
+    <button id="btn-goto-team" onclick="goTeamBuild()" class="hidden px-3 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs transition shadow-md text-center">⚽ 이 일정으로 팀짜기</button>
+    <button id="btn-copy-promo" onclick="copyPromoText()" class="hidden px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition shadow-md text-center">📢 오픈톡방 홍보용 맞춤글</button>
+    <button id="btn-unvoted" onclick="toggleUnvotedPanel()" class="hidden px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold rounded-xl text-xs transition border border-slate-700 text-center">🔍 미투표 정회원 조회</button>
+</div>
 
                 <!-- 미투표 정회원 조회 (운영진 전용) -->
                 <div id="unvoted-panel" class="hidden bg-slate-950 p-4 rounded-xl border border-rose-500/30 space-y-3 text-xs">

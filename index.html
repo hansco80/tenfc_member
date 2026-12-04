@@ -259,7 +259,7 @@
         </header>
 
         <div class="bg-slate-800 p-3 md:p-8 rounded-2xl shadow-xl border border-slate-700">
-       <div id="admin-action-bar" class="bg-slate-900/70 p-3 md:p-4 rounded-xl border border-slate-700 mb-4 space-y-3">
+      <div id="admin-action-bar" class="bg-slate-900/70 p-3 md:p-4 rounded-xl border border-slate-700 mb-4 space-y-3">
             <!-- 상단 선택 요약 & 모바일 펼치기 토글 -->
             <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-bold text-slate-400 mr-1">✅ 선택</span>
@@ -295,6 +295,19 @@
                     </div>
                 </div>
             </div>
+
+            <!-- 모바일 전용 펼치기 메뉴 -->
+            <div id="admin-extra-bar" class="hidden md:hidden pt-3 border-t border-slate-700/80 space-y-2">
+                <p class="text-[11px] font-bold text-slate-400">⚙️ 추가 관리 메뉴</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="toggleAllCheckboxes(true)" class="tf-btn tf-nav">전체 선택</button>
+                    <button onclick="toggleAllCheckboxes(false)" class="tf-btn tf-nav">선택 해제</button>
+                    <button onclick="openSubAdminManageModal()" class="tf-btn !whitespace-normal leading-tight bg-sky-700 hover:bg-sky-600 text-white">🛡️ 부관리자 관리</button>
+                    <button onclick="adjustTeamTotal()" class="tf-btn !whitespace-normal leading-tight bg-slate-600 hover:bg-slate-500 text-white">⚙️ 팀 총 매치 조정</button>
+                    <button onclick="deleteSelectedMembers()" class="tf-btn !whitespace-normal leading-tight col-span-2 bg-rose-950/70 hover:bg-rose-800 border-rose-700/60 text-rose-300">🗑️ 선택 멤버 삭제</button>
+                </div>
+            </div>
+        </div>
 
             <!-- 모바일 전용 펼치기 메뉴 (X 표시한 5개 버튼) -->
             <div id="admin-extra-bar" class="hidden md:hidden pt-3 border-t border-slate-700/80 space-y-2">

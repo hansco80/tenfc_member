@@ -131,6 +131,7 @@
 
             <!-- 선택된 매치 상세 및 투표 페이지 -->
             <div id="match-detail-section" class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6 hidden">
+                <div id="match-status-banner" class="hidden"></div>
                 <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
@@ -567,11 +568,24 @@
                 </div>
 
                 <div id="status-wrap" class="hidden">
-                    <label class="block text-slate-400 mb-1">모집 상태 <span class="text-slate-500">('마감'을 선택하면 투표가 강제로 종료됩니다)</span></label>
-                    <select id="edit-status" class="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-white">
+                    <label class="block text-slate-400 mb-1">모집 상태 <span class="text-slate-500">('마감'은 투표 종료 · '진행 미확정'/'취소'는 상세 화면 상단에 크게 안내됩니다)</span></label>
+                    <select id="edit-status" onchange="onStatusChange()" class="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-white">
                         <option value="모집중">모집중 (마감시간까지 투표 가능)</option>
                         <option value="마감">마감 (지금 즉시 투표 종료)</option>
+                        <option value="진행미확정">⚠️ 진행 미확정 (기상·인원 부족 등 · 투표는 계속)</option>
+                        <option value="취소">🚫 일정 취소 (기상·인원 부족 등 · 투표/신청 중단)</option>
                     </select>
+                    <div id="status-note-wrap" class="hidden mt-2">
+                        <label class="block text-slate-400 mb-1">안내 사유 <span class="text-slate-500">(선택 · 직접 입력하거나 목록에서 고르세요)</span></label>
+                        <input type="text" id="edit-status-note" list="status-note-list" maxlength="100" placeholder="예: 기상 악화(우천)" class="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-lg text-white">
+                        <datalist id="status-note-list">
+                            <option value="기상 악화(우천·강풍 등)"></option>
+                            <option value="한파 / 폭염"></option>
+                            <option value="참석 인원 부족"></option>
+                            <option value="기상 악화 및 참석 인원 부족"></option>
+                            <option value="구장 사정"></option>
+                        </datalist>
+                    </div>
                 </div>
             </div>
             <div class="flex gap-2 pt-2">
@@ -1165,7 +1179,8 @@
                                 const L = computeLists(m, allVotesByMatch[m.id] || []);
                                 return `<button type="button" onclick="event.stopPropagation(); selectMatch(${m.id}, true)" title="${esc(m.match_type)} ${pad2(t.getHours())}:${pad2(t.getMinutes())} ${esc(venue)} · 참석 ${L.confirmed.length}/${L.cap}명" class="block w-full text-left">
                                     <span class="flex items-center gap-1">
-                                        <span class="w-5 h-5 shrink-0 rounded-full ${s.bg} text-white flex items-center justify-center text-[10px] ${sel}"><i class="fa-solid ${s.icon}"></i></span>
+                                        <span class="w-5 h-5 shrink-0 rounded-full ${s.bg} text-white flex items-center justify-center text-[10px] ${sel} ${isCancelled(m) ? 'opacity-40' : ''}"><i class="fa-solid ${s.icon}"></i></span>
+                                        ${statusTag(m)}
                                         <span class="text-[9px] text-slate-400 hidden sm:inline">${pad2(t.getHours())}:${pad2(t.getMinutes())}</span>
                                     </span>
                                     <span class="hidden md:block text-[10px] text-slate-300 truncate mt-0.5">${esc(venue)}</span>
@@ -1193,9 +1208,9 @@
                 const closed = isClosed(m);
                 const L = computeLists(m, allVotesByMatch[m.id] || []);
                 return `
-                    <div onclick="selectMatch(${m.id}, true)" class="bg-slate-950 border-2 border-l-8 ${s.border} ${currentMatchId === m.id ? 'border-emerald-400' : 'border-slate-800 hover:border-slate-700'} p-4 rounded-xl cursor-pointer transition shadow-md space-y-2">
+                    <div onclick="selectMatch(${m.id}, true)" class="bg-slate-950 border-2 border-l-8 ${s.border} ${currentMatchId === m.id ? 'border-emerald-400' : 'border-slate-800 hover:border-slate-700'} p-4 rounded-xl cursor-pointer transition shadow-md space-y-2 ${isCancelled(m) ? 'opacity-60' : ''}">
                         <div class="flex justify-between items-center">
-                            <span class="text-xs px-2 py-0.5 ${s.badge} font-bold rounded"><i class="fa-solid ${s.icon} mr-1"></i>${esc(m.match_type)}</span>
+                            <span class="flex items-center gap-1.5"><span class="text-xs px-2 py-0.5 ${s.badge} font-bold rounded"><i class="fa-solid ${s.icon} mr-1"></i>${esc(m.match_type)}</span>${statusTag(m)}</span>
                             <span class="text-xs text-slate-400">${esc(costDisplay)} ${closed ? '· <span class="text-rose-400">마감</span>' : ''}</span>
                         </div>
                         <h3 class="font-bold text-white text-base">${dateStr}</h3>
@@ -1230,6 +1245,7 @@
             badge.className = `text-xs px-2 py-1 ${s.badge} font-bold rounded`;
             badge.innerHTML = `<i class="fa-solid ${s.icon} mr-1"></i>${esc(match.match_type)}`;
             document.getElementById('detail-title').innerText = `${fmtMDW(new Date(match.match_date))} 매치`;
+            renderStatusBanner(match);
             document.getElementById('detail-deadline').innerText = `투표 마감: ${fmtShort(getDeadline(match))} · 정원 ${capOf(match)}명`;
             document.getElementById('confirmed-title').innerText = `✅ 참석 명단 (정원 ${capOf(match)}명 / 선착순)`;
 
@@ -1271,6 +1287,12 @@
             const guestDetails = document.getElementById('guest-section-details');
             const noticeText = document.getElementById('guest-notice-text');
             if (!match || !guestDetails) return;
+            if (isCancelled(match)) {
+                guestDetails.open = false;
+                guestDetails.style.opacity = '0.5';
+                noticeText.innerHTML = '<span class="text-rose-400 font-bold">🚫 취소된 일정이라 참가 신청을 받지 않습니다.</span>';
+                return;
+            }
 
             const afterCut = isAfterCutoff(match);
             const staff = isStaff();
@@ -1300,6 +1322,47 @@
             document.getElementById('share-link-input').value = base + (src ? '&src=' + src : '');
         }
 
+        const STATUS_UNCONFIRMED = '진행미확정', STATUS_CANCELLED = '취소';
+        function isCancelled(m) { return !!m && m.status === STATUS_CANCELLED; }
+        function isUnconfirmed(m) { return !!m && m.status === STATUS_UNCONFIRMED; }
+        function statusTag(m) {
+            if (isCancelled(m)) return '<span class="px-1 py-0.5 rounded bg-rose-600 text-white text-[9px] font-black whitespace-nowrap">취소</span>';
+            if (isUnconfirmed(m)) return '<span class="px-1 py-0.5 rounded bg-amber-500 text-slate-950 text-[9px] font-black whitespace-nowrap">미확정</span>';
+            return '';
+        }
+        function renderStatusBanner(m) {
+            const el = document.getElementById('match-status-banner');
+            const title = document.getElementById('detail-title');
+            if (!el) return;
+            const note = String(m.status_note || '').trim();
+            title.classList.toggle('line-through', isCancelled(m));
+            title.classList.toggle('opacity-60', isCancelled(m));
+            if (isCancelled(m)) {
+                el.className = 'rounded-xl border-2 border-rose-500 bg-rose-950/60 p-4 flex gap-3 items-start';
+                el.innerHTML = `<div class="text-3xl leading-none">🚫</div>
+                    <div class="space-y-1">
+                        <p class="text-base font-black text-rose-300">이 일정은 취소되었습니다</p>
+                        <p class="text-xs text-rose-200">사유: ${esc(note || '기상 악화 또는 참석 인원 부족')}</p>
+                        <p class="text-[11px] text-rose-300/80">투표와 참가 신청이 중단되었습니다. 다음 일정을 확인해 주세요.</p>
+                    </div>`;
+            } else if (isUnconfirmed(m)) {
+                el.className = 'rounded-xl border-2 border-amber-400 bg-amber-950/50 p-4 flex gap-3 items-start';
+                el.innerHTML = `<div class="text-3xl leading-none animate-pulse">⚠️</div>
+                    <div class="space-y-1">
+                        <p class="text-base font-black text-amber-300">진행 여부 미확정</p>
+                        <p class="text-xs text-amber-100">사유: ${esc(note || '기상 상황 또는 참석 인원 부족')} — 현재 진행이 확정되지 않았습니다.</p>
+                        <p class="text-[11px] text-amber-300/80">확정되거나 취소되면 이 곳에 다시 안내드립니다. (투표는 계속 가능합니다)</p>
+                    </div>`;
+            } else {
+                el.className = 'hidden';
+                el.innerHTML = '';
+            }
+        }
+        function onStatusChange() {
+            const v = document.getElementById('edit-status').value;
+            document.getElementById('status-note-wrap').classList.toggle('hidden', !['진행미확정', '취소'].includes(v));
+        }
+
         function copyShareLink() {
             const input = document.getElementById('share-link-input');
             input.select();
@@ -1317,7 +1380,10 @@
             const diff = dl.getTime() - Date.now();
             const closed = isClosed(m);
 
-            if (m.status === '마감') {
+            if (m.status === '취소') {
+                label.innerText = '🚫 일정이 취소되어 투표할 수 없습니다';
+                time.innerText = '';
+            } else if (m.status === '마감') {
                 label.innerText = '🔒 운영진이 투표를 마감했습니다 (미정 투표자만 운동 6시간 전까지 참석/불참 변경 가능)';
                 time.innerText = '';
             } else if (diff <= 0) {
@@ -1341,6 +1407,10 @@
                 document.getElementById('vote-btn-absent').disabled = false;
                 renderSchedule();
             }
+            const cancelledNow = isCancelled(m);
+            document.getElementById('vote-btn-attend').disabled = cancelledNow;
+            document.getElementById('vote-btn-maybe').disabled = cancelledNow || closed;
+            document.getElementById('vote-btn-absent').disabled = cancelledNow;
             const afterCut = isAfterCutoff(m);
             if (lastAfterCut !== afterCut) {
                 const first = lastAfterCut === null;
@@ -1517,7 +1587,9 @@
                 document.getElementById('new-cost-type').value = m.cost_type === '유료' ? '유료' : '무료';
                 document.getElementById('new-cost-amount').value = m.cost_amount || '10,000원';
                 document.getElementById('new-capacity').value = capOf(m);
-                document.getElementById('edit-status').value = m.status === '마감' ? '마감' : '모집중';
+                document.getElementById('edit-status').value = ['마감', '진행미확정', '취소'].includes(m.status) ? m.status : '모집중';
+                document.getElementById('edit-status-note').value = m.status_note || '';
+                onStatusChange();
                 const v = m.venues || {};
                 renderVenueSelect(v.name);
                 document.getElementById('new-venue-name').value = v.name || '';
@@ -1594,9 +1666,19 @@
 
             if (editingMatchId) {
                 payload.status = selVal('edit-status');
-                const { error } = await supabaseClient.from('matches').update(payload).eq('id', editingMatchId);
+                const noteOn = ['진행미확정', '취소'].includes(payload.status);
+                const note = noteOn ? document.getElementById('edit-status-note').value.trim() : '';
+                const curM = matchesList.find(x => x.id === editingMatchId) || {};
+                if (note || 'status_note' in curM) payload.status_note = note;
+                let { error } = await supabaseClient.from('matches').update(payload).eq('id', editingMatchId);
+                let noteDropped = false;
+                if (error && payload.status_note !== undefined && /status_note/.test(error.message || '')) {
+                    delete payload.status_note;
+                    noteDropped = !!note;
+                    ({ error } = await supabaseClient.from('matches').update(payload).eq('id', editingMatchId));
+                }
                 if (error) { alert('일정 수정 실패: ' + error.message); return; }
-                alert('일정이 수정되었습니다.');
+                alert(noteDropped ? '일정이 수정되었습니다.\n(※ matches 테이블에 status_note 컬럼이 없어 사유는 저장되지 않았습니다. 안내드린 SQL을 실행해 주세요.)' : '일정이 수정되었습니다.');
             } else {
                 payload.status = '모집중';
                 const { data, error } = await supabaseClient.from('matches').insert([payload]).select();
@@ -1627,6 +1709,7 @@
             const m = currentMatch();
             if (!m) return;
             if (voting) return;
+            if (isCancelled(m)) { alert('취소된 일정이라 투표할 수 없습니다.'); return; }
 
             if (!currentUser) {
                 alert('참석 / 미정 / 불참 버튼은 정회원 전용입니다.\n\n■ 정회원이시라면\n   상단의 [🔑 로그인] 후 투표해 주세요.\n\n■ 지인 / 용병 / 가입전 참가자라면\n   아래 [지인 / 용병 / 가입전 참가 신청]에서 신청해 주세요.');
@@ -1742,6 +1825,7 @@
         async function applyGuest() {
             const m = currentMatch();
             if (!m) return;
+            if (isCancelled(m)) { alert('취소된 일정이라 참가 신청을 받지 않습니다.'); return; }
             const staff = isStaff();
 
             if (isAfterCutoff(m) && !staff) {
@@ -1854,6 +1938,15 @@
             try {
                 const target = currentMatchVotes.find(item => String(item.id) === String(voteId));
                 const baseBy = cleanRegisteredBy(target && target.registered_by);
+
+                if (targetActionOrCurrentStatus === 'to_declined') {
+                    if (!confirm('이 인원을 불참 명단으로 이동할까요?')) return;
+                    const { error: dErr } = await supabaseClient.from('match_votes').update({ status: '불참', registered_by: baseBy || null }).eq('id', voteId);
+                    if (dErr) throw dErr;
+                    alert('불참 명단으로 이동되었습니다.');
+                    await loadMatchVotes(currentMatchId);
+                    return;
+                }
 
                 // targetActionOrCurrentStatus가 'to_confirmed' 또는 'to_waiting'인 경우(불참 명단 등에서 명시적 이동 요청)를 처리하고,
                 // 기존 boolean 호출(isCurrentlyWaiting)과도 호환되도록 처리합니다.
@@ -2026,6 +2119,7 @@
             if (staff) {
                 if (opts.isWaitingList) {
                     adminButtons += ` <button onclick="forceToggleVote('${v.id}', 'to_confirmed', true)" class="ml-1 px-1.5 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-bold transition shrink-0" title="참석 명단으로 이동">참석시키기</button>`;
+                    adminButtons += ` <button onclick="forceToggleVote('${v.id}', 'to_declined', false)" class="ml-1 px-1.5 py-0.5 bg-slate-600 hover:bg-slate-500 text-white rounded text-[10px] font-bold transition shrink-0" title="불참 명단으로 이동">불참으로</button>`;
                 } else if (opts.isConfirmedList) {
                     adminButtons += ` <button onclick="forceToggleVote('${v.id}', 'to_waiting', false)" class="ml-1 px-1.5 py-0.5 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold transition shrink-0" title="대기자 명단으로 이동">대기자로</button>`;
                 } else if (opts.isDeclinedList) {
@@ -2306,6 +2400,7 @@ if (isGuestish) parts.push(`실력:${v.guest_skill || '중'}`);
             const m = currentMatch();
             if (!m) return;
 
+            if (isCancelled(m) && !confirm('이 일정은 취소 상태입니다. 그래도 홍보글을 복사할까요?')) return;
             const dateStr = fmtMDW(new Date(m.match_date));
             const venueName = m.venues ? m.venues.name : '구장 미정';
             const venueAddress = m.venues && m.venues.address ? m.venues.address : '정보 없음';

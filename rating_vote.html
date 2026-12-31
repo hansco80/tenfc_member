@@ -8,14 +8,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         .vote-btn-active { transform: scale(1.04); box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); }
-        @keyframes pulse-border {
-            0% { border-color: rgba(245, 158, 11, 0.4); }
-            50% { border-color: rgba(245, 158, 11, 0.9); box-shadow: 0 0 12px rgba(245, 158, 11, 0.3); }
-            100% { border-color: rgba(245, 158, 11, 0.4); }
-        }
-        .urgent-eval-card {
-            animation: pulse-border 2s infinite;
-        }
     </style>
     <style id="tf-kit-css">
         /* ===== TenFC 공통 UI (5개 페이지 동일 — 수정 시 전부 같이 바꾸세요) ===== */
@@ -104,11 +96,10 @@
                     <div class="flex gap-1.5 flex-wrap">
                         <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">전체 인원</button>
                         <button onclick="setFilter('unvoted')" id="filter-unvoted" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition">내 미투표만</button>
-                        <button onclick="setFilter('urgent')" id="filter-urgent" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition">⭐ 필수평가 (2주경과)</button>
                         <button onclick="setFilter('conflict')" id="filter-conflict" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition">🔥 의견엇갈림 / !·? 시그널</button>
                     </div>
                     <div class="text-[11px] text-slate-400">
-                        <span class="text-sky-400 font-bold">?</span> 관망 &nbsp;|&nbsp; <span class="text-rose-400 font-bold">!</span> 확신 &nbsp;|&nbsp; <span class="text-amber-400 font-bold">⭐ 2주 경과</span>
+                        <span class="text-sky-400 font-bold">?</span> 관망 &nbsp;|&nbsp; <span class="text-rose-400 font-bold">!</span> 확신
                     </div>
                 </div>
             </div>
@@ -121,7 +112,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-3">
                     <div>
                         <h3 class="text-base font-extrabold text-emerald-400">🏁 최종 집계 및 DB 실제 반영</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">참석 주관리자 중 2명 이상이 [최종 결과 반영 동의]를 누르고 모든 필수평가가 완료되면 회원 DB 평점에 즉시 반영됩니다.</p>
+                        <p class="text-xs text-slate-400 mt-0.5">참석 주관리자 중 2명 이상이 [최종 결과 반영 동의]를 누르고 참석 인원 전원의 평가가 완료되면 회원 DB 평점에 즉시 반영됩니다.</p>
                     </div>
                     <span id="final-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-900 border border-slate-700 text-slate-300">집계 대기중</span>
                 </div>
@@ -252,14 +243,14 @@
             const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
             const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
                         const ITEMS = [
-    { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
-    { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
-    { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-{ key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
-{ key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: u => !!u }, // 원하는 권한 조건으로 지정
-    { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
-    { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
-];
+                { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+                { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+                { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+                { key: 'videos', t: '<svg viewBox="0 0 24 17" width="16" height="12" style="display:inline;vertical-align:-1px;margin-right:4px"><rect width="24" height="17" rx="4" fill="#f00"/><path d="M10 5l6 3.5-6 3.5z" fill="#fff"/></svg>Youtube', href: b => b + 'videos.html', ok: () => true },
+                { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin },
+                { key: 'mypage', t: '👤 마이페이지', href: b => b + 'index.html?my=1', ok: u => !!u }
+            ];
 
             // 저장된 로그인 사용자 + (주관리자 한정) ?view= 미리보기 대상 결정
             function resolveUser(members) {
@@ -556,7 +547,7 @@
             const phone = formatPhoneNumber(document.getElementById('q-phone').value);
 
             const now = new Date();
-            const todayStr = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+            const todayStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
             const dbCreatedDate = formatDbCreatedDate(now);
 
             const newMember = {
@@ -648,20 +639,6 @@
 
                         const hist = Array.isArray(found.history) ? found.history : [];
 
-                        let isOutdated = false;
-                        if (hist.length > 0) {
-                            const lastEntry = hist[hist.length - 1];
-                            if (lastEntry.date && lastEntry.date.includes('.')) {
-                                const parts = lastEntry.date.split('.');
-                                const currentYear = new Date().getFullYear();
-                                const lastDateObj = new Date(currentYear, parseInt(parts[0]) - 1, parseInt(parts[1]));
-                                const sessionDateObj = new Date(matchDate);
-                                const diffDays = (sessionDateObj - lastDateObj) / (1000 * 3600 * 24);
-                                if (diffDays >= 14) isOutdated = true;
-                            }
-                        } else {
-                            isOutdated = true;
-                        }
 
                         parsedList.push({
                             name: found.name,
@@ -670,8 +647,7 @@
                             position: found.position,
                             rating: found.rating,
                             score: scoreMap[found.rating] || 6.5,
-                            history: hist,
-                            isOutdated: isOutdated
+                            history: hist
                         });
                     }
                 });
@@ -740,7 +716,7 @@
 
         function setFilter(filterType) {
             currentFilter = filterType;
-            ['all', 'unvoted', 'urgent', 'conflict'].forEach(f => {
+            ['all', 'unvoted', 'conflict'].forEach(f => {
                 const btn = document.getElementById(`filter-${f}`);
                 if (btn) {
                     if (f === filterType) {
@@ -877,7 +853,6 @@
                     const myVote = sessionVotes.find(v => v.player_name === p.name && v.voter_name === currentUser.name);
                     const evalRes = evaluatePlayerResult(p.name);
                     if (currentFilter === 'unvoted') return !myVote;
-                    if (currentFilter === 'urgent') return p.isOutdated;
                     if (currentFilter === 'conflict') return evalRes.hasConflictOrSignal;
                     return true;
                 });
@@ -950,13 +925,11 @@
                         lastEvalDate = hist[hist.length - 1].date;
                     }
 
-                    const isUrgent = p.isOutdated;
-                    const cardBorderClass = isUrgent ? 'urgent-eval-card bg-slate-900/95 border-amber-500/80' : (myVal !== null ? 'bg-slate-900/90 border-slate-700' : 'bg-slate-900/40 border-amber-500/30');
+                    const cardBorderClass = (myVal !== null ? 'bg-slate-900/90 border-slate-700' : 'bg-slate-900/40 border-amber-500/30');
 
                     const card = document.createElement('div');
                     card.className = `p-3.5 rounded-xl border ${cardBorderClass} space-y-2.5 relative`;
                     card.innerHTML = `
-                        ${isUrgent ? '<div class="absolute -top-2.5 right-3 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow">⭐ 평가일 2주 경과 (필수평가)</div>' : ''}
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -1129,7 +1102,7 @@
                 const res = evaluatePlayerResult(p.name);
                 if (!res.isComplete) {
                     allPlayersVoted = false;
-                    if (p.isOutdated) urgentPendingCount++;
+                    urgentPendingCount++;
                 }
 
                 const finalNewRating = res.isComplete ? getAdjustedRating(p.rating, res.delta) : p.rating;
@@ -1198,11 +1171,11 @@
                 approveBtn.classList.remove('hidden');
                 const readyToApply = urgentPendingCount === 0;
                 if (!readyToApply) {
-                    statusBadge.innerText = `투표 진행중 (필수평가 ${urgentPendingCount}명 대기)`;
+                    statusBadge.innerText = `투표 진행중 (미완료 ${urgentPendingCount}명)`;
                 } else if (approvals.length >= 2) {
                     statusBadge.innerText = '동의 완료 · DB 반영중...';
                 } else {
-                    statusBadge.innerText = allPlayersVoted ? '투표 완료 · 최종 동의 대기' : '필수평가 완료 · 최종 동의 대기';
+                    statusBadge.innerText = '투표 완료 · 최종 동의 대기';
                 }
                 const iApproved = approvals.includes(currentUser.name);
                 approveBtn.innerText = iApproved ? '↩️ 내 최종 동의 취소하기' : `✅ 최종 결과 반영 동의하기 (${approvals.length}/2명)`;
@@ -1215,7 +1188,7 @@
         }
 
         function getUncompletedUrgentPlayers() {
-            return currentSession.parsed_players.filter(p => p.isOutdated && !evaluatePlayerResult(p.name).isComplete);
+            return currentSession.parsed_players.filter(p => !evaluatePlayerResult(p.name).isComplete);
         }
 
         // 다른 운영진의 투표/동의가 반영되도록 세션과 투표를 최신 상태로 다시 불러온다.
@@ -1252,7 +1225,7 @@
 
             const uncompletedUrgent = getUncompletedUrgentPlayers();
             if (uncompletedUrgent.length > 0) {
-                alert(`⚠️ 아직 평가가 완료되지 않은 필수평가(2주 경과) 대상자가 ${uncompletedUrgent.length}명 있습니다.\n\n해당 인원들의 투표와 합의를 모두 완료해야 최종 동의를 진행할 수 있습니다!`);
+                alert(`⚠️ 아직 평가가 완료되지 않은 인원이 ${uncompletedUrgent.length}명 있습니다.\n\n해당 인원들의 투표와 합의를 모두 완료해야 최종 동의를 진행할 수 있습니다!`);
                 renderSessionBoard();
                 return;
             }
@@ -1260,11 +1233,7 @@
             const wantApprove = !(currentSession.final_approvals || []).includes(currentUser.name);
 
             if (wantApprove) {
-                const pendingNormal = currentSession.parsed_players
-                    .filter(p => !p.isOutdated && !evaluatePlayerResult(p.name).isComplete).length;
-                const extra = pendingNormal > 0
-                    ? `\n\n※ 아직 투표가 끝나지 않은 일반 인원 ${pendingNormal}명은 이번에 반영되지 않습니다.`
-                    : '';
+                const extra = '';
                 if (!confirm('현재 집계된 결과로 실제 회원 평점을 업데이트하는 데 최종 동의하시겠습니까?\n(2명 이상 동의 시 즉시 DB에 반영됩니다.)' + extra)) return;
             }
 
@@ -1317,7 +1286,7 @@
 
             try {
                 const [matchYear, matchMonth, matchDay] = currentSession.match_date.split('-');
-                const sessionDateStr = `${matchMonth}.${matchDay}`;
+                const sessionDateStr = `${matchYear}.${matchMonth}.${matchDay}`;
                 const failed = [];
 
                 for (const c of changes) {

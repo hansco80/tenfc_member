@@ -1,454 +1,673 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TenFC 영상 아카이브</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TenFC 풋살 영상</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style id="tf-kit-css">
+        .tf-btn { padding: .5rem 1rem; border-radius: .75rem; font-size: .75rem; line-height: 1rem; font-weight: 700; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s; text-align: center; }
+        .tf-nav { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+        .tf-nav:hover { background: #334155; }
+        .tf-active { background: #059669; border-color: #059669; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-login { background: #0284c7; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-login:hover { background: #0ea5e9; }
+        .tf-logout { background: rgba(225,29,72,.8); color: #fff; }
+        .tf-logout:hover { background: #e11d48; }
+        .tf-primary { background: #059669; color: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.35); }
+        .tf-primary:hover { background: #10b981; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen">
-  <!-- 상단 메뉴 -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="text-lg font-extrabold tracking-tight text-cyan-400">TenFC</span>
-        <span class="text-xs text-slate-400">영상 아카이브</span>
-      </div>
-      <nav id="top-nav" class="flex flex-wrap items-center gap-1.5 text-xs font-semibold"></nav>
-      <div id="auth-area" class="flex items-center gap-2 text-xs"></div>
-    </div>
-  </header>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
+<div class="max-w-5xl w-full mx-auto p-4 space-y-5 flex-1">
 
-  <main class="max-w-6xl mx-auto px-4 py-6 space-y-5">
-    <!-- 검색 & 필터 & 등록 -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
-      <div class="flex flex-1 flex-col sm:flex-row gap-2.5">
-        <input
-          id="search-input"
-          type="text"
-          placeholder="제목, 추천 이유, 작성자 검색..."
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-cyan-400"
-        />
-        <select
-          id="category-filter"
-          class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cyan-400"
-        >
-          <option value="all">전체 구분</option>
-          <option value="전술">전술</option>
-          <option value="훈련">훈련</option>
-          <option value="하이라이트">하이라이트</option>
-          <option value="기타">기타</option>
-        </select>
-        <button
-          id="fav-only-btn"
-          type="button"
-          class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-semibold whitespace-nowrap"
-        >
-          ★ 즐겨찾기만
-        </button>
-      </div>
-      <button
-        id="open-create-btn"
-        type="button"
-        class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm whitespace-nowrap"
-      >
-        + 영상 등록
-      </button>
+    <header class="flex flex-col md:flex-row justify-between items-center bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-xl gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-emerald-400"><svg viewBox="0 0 24 17" width="28" height="20" style="display:inline;vertical-align:-1px;margin-right:4px"><rect width="24" height="17" rx="4" fill="#f00"/><path d="M10 5l6 3.5-6 3.5z" fill="#fff"/></svg>TenFC Youtube</h1>
+            <p class="text-xs text-slate-400">접속자: <span class="tf-user text-emerald-400 font-bold">비회원 (방문자)</span></p>
+        </div>
+        <div class="flex gap-2 flex-wrap justify-center md:justify-end">
+            <span class="tf-nav-slot contents"></span>
+            <button onclick="logout()" id="btn-logout" class="tf-btn tf-logout hidden">🚪 로그아웃</button>
+        </div>
+    </header>
+
+    <!-- 비회원 안내 배너 -->
+    <section id="guest-gate" class="hidden bg-slate-900 p-8 rounded-2xl border border-emerald-500/30 text-center space-y-3 shadow-xl">
+        <div class="text-4xl">🔒</div>
+        <h2 class="text-lg font-bold text-white">로그인 후 풋살 영상을 이용할 수 있습니다</h2>
+        <p class="text-sm text-slate-400 max-w-md mx-auto">비회원은 초기 화면 미리보기만 볼 수 있으며, 영상 시청·등록·추천·즐겨찾기는 로그인한 회원만 가능합니다.</p>
+        <a href="index.html" class="tf-btn tf-primary inline-block">🏠 메인에서 로그인</a>
     </section>
 
-    <!-- 비회원 안내 배너 (차단하지 않고 안내만 표시) -->
-    <section id="guest-notice" class="hidden bg-cyan-950/40 border border-cyan-800/60 rounded-2xl px-4 py-3 text-xs text-cyan-200 flex flex-wrap items-center justify-between gap-2">
-      <span>비회원 모드입니다. 영상 목록과 재생은 자유롭게 이용 가능하며, 등록·유용해요·즐겨찾기·수정은 로그인 후 사용할 수 있습니다.</span>
-      <a href="index.html" class="underline font-bold text-cyan-300">로그인하러 가기</a>
+    <!-- 회원 컨트롤 영역 -->
+    <section id="member-bar" class="hidden space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+            <div>
+                <h2 class="font-bold text-white text-base">팀원 추천 풋살 영상</h2>
+                <p class="text-xs text-slate-400">하루 최대 5개 등록 가능</p>
+            </div>
+            <button onclick="openSubmitModal()" class="tf-btn tf-primary px-4 py-2.5 text-sm">➕ 영상 올리기</button>
+        </div>
+
+        <!-- 기간/정렬 탭 -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="setPeriodTab('all')" id="tab-all" class="period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition whitespace-nowrap">🏆 전체 인기순</button>
+            <button onclick="setPeriodTab('weekly')" id="tab-weekly" class="period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🔥 주간 인기 (7일)</button>
+            <button onclick="setPeriodTab('monthly')" id="tab-monthly" class="period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">📅 월간 인기 (30일)</button>
+            <button onclick="setPeriodTab('latest')" id="tab-latest" class="period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🆕 최신순</button>
+            <button onclick="setPeriodTab('favorites')" id="tab-favorites" class="period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 transition whitespace-nowrap">⭐ 즐겨찾기</button>
+        </div>
+
+        <!-- 구분 필터 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="setCategory('전체')" data-cat="전체" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-200 text-slate-900 transition whitespace-nowrap">전체</button>
+            <button onclick="setCategory('테크닉')" data-cat="테크닉" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">테크닉</button>
+            <button onclick="setCategory('전술')" data-cat="전술" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">전술</button>
+            <button onclick="setCategory('개념')" data-cat="개념" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">개념</button>
+            <button onclick="setCategory('경기영상')" data-cat="경기영상" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">경기영상</button>
+            <button onclick="setCategory('왕초보')" data-cat="왕초보" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">왕초보</button>
+            <button onclick="setCategory('기타')" data-cat="기타" class="cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">기타</button>
+        </div>
+
+        <!-- 검색 입력창 -->
+        <div class="flex items-center gap-2">
+            <input id="search-input" type="text" oninput="onSearchInput(this.value)"
+                placeholder="영상 제목, 추천 이유, 작성자 검색..."
+                class="flex-1 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500">
+            <button onclick="clearSearch()" id="btn-clear-search" class="hidden px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">
+                초기화
+            </button>
+        </div>
     </section>
 
     <!-- 영상 목록 -->
-    <section id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
-    <p id="empty-state" class="hidden text-center text-slate-400 py-12 text-sm">조건에 맞는 영상이 없습니다.</p>
-  </main>
-
-  <!-- 재생 모달 -->
-  <div id="play-modal" class="fixed inset-0 z-50 hidden bg-black/80 items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl overflow-hidden">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-        <h3 id="play-title" class="font-bold text-sm sm:text-base truncate pr-4"></h3>
-        <button onclick="closePlayModal()" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-      <div class="aspect-video bg-black">
-        <iframe id="play-iframe" class="w-full h-full" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
-      </div>
-      <div class="p-4 space-y-1 text-xs text-slate-300">
-        <div id="play-meta" class="text-slate-400"></div>
-        <p id="play-reason" class="whitespace-pre-line"></p>
-      </div>
+    <div id="video-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    <div id="empty-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-400">
+        조건에 맞는 영상이 없습니다.
     </div>
-  </div>
+</div>
 
-  <!-- 등록 모달 -->
-  <div id="create-modal" class="fixed inset-0 z-50 hidden bg-black/80 items-center justify-center p-4">
-    <form id="create-form" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base">영상 등록</h3>
-        <button type="button" onclick="closeCreateModal()" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">YouTube URL</label>
-        <input id="create-url" type="url" required placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">제목</label>
-        <input id="create-title" type="text" required placeholder="영상 제목" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">구분</label>
-        <select id="create-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
-          <option value="전술">전술</option>
-          <option value="훈련">훈련</option>
-          <option value="하이라이트">하이라이트</option>
-          <option value="기타">기타</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">추천 이유</label>
-        <textarea id="create-reason" rows="3" placeholder="이 영상을 추천하는 이유를 적어주세요." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">취소</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">등록</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- 수정 모달 (작성자 본인 또는 주관리자) -->
-  <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-black/80 items-center justify-center p-4">
-    <form id="edit-form" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base">영상 수정</h3>
-        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <input id="edit-id" type="hidden" />
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">구분</label>
-        <select id="edit-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
-          <option value="전술">전술</option>
-          <option value="훈련">훈련</option>
-          <option value="하이라이트">하이라이트</option>
-          <option value="기타">기타</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">추천 이유</label>
-        <textarea id="edit-reason" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">취소</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">저장</button>
-      </div>
-    </form>
-  </div>
-
-  <script>
-    // === 설정 (기존 index.html 값으로 교체) ===
-    const SUPABASE_URL = 'REAL_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'REAL_SUPABASE_ANON_KEY';
-    const STATS_URL = 'tenfc_stats.html';
-    const DAILY_LIMIT = 3;
-
-    const sb = (SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY !== 'REAL_SUPABASE_ANON_KEY')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
-    // === 통일된 메뉴 순서 (11번: 영상 비회원 공개) ===
-    const TF = {
-      isMember: u => !!u && ['member', 'sub_admin', 'admin'].includes(u.role),
-      isAdmin: u => !!u && u.role === 'admin',
-      ITEMS: [
-        { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
-        { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
-        { key: 'stats',  t: '📊 팀집계',   href: () => STATS_URL,             ok: u => TF.isMember(u) },
-        { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-        { key: 'videos', t: '▶️ 영상',     href: b => b + 'videos.html',      ok: () => true },
-        { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: u => TF.isAdmin(u) },
-        { key: 'mypage', t: '👤 마이페이지', href: b => b + 'index.html',     ok: u => !!u }
-      ]
-    };
-
-    let me = null;
-    let videos = [];
-    let helpfulIds = new Set();
-    let favoriteIds = new Set();
-    let favOnly = false;
-
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-
-    function getCurrentUser() {
-      try {
-        const raw = localStorage.getItem('tenfc_current_user') || sessionStorage.getItem('tenfc_current_user');
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function kstDateStr(iso) {
-      const d = iso ? new Date(iso) : new Date();
-      const kst = new Date(d.getTime() + 9 * 3600 * 1000);
-      return kst.toISOString().slice(0, 10);
-    }
-
-    function extractYouTubeId(url) {
-      const m = String(url || '').match(/(?:v=|\/shorts\/|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
-      return m ? m[1] : '';
-    }
-
-    function renderNav() {
-      const nav = document.getElementById('top-nav');
-      nav.innerHTML = TF.ITEMS
-        .filter(item => item.ok(me))
-        .map(item => {
-          const active = item.key === 'videos';
-          const cls = active
-            ? 'px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold'
-            : 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200';
-          return `<a href="${esc(item.href('./'))}" class="${cls}">${esc(item.t)}</a>`;
-        }).join('');
-
-      const authArea = document.getElementById('auth-area');
-      const notice = document.getElementById('guest-notice');
-      if (me) {
-        notice.classList.add('hidden');
-        authArea.innerHTML = `<span class="text-slate-300 font-semibold">${esc(me.name)}님</span>`;
-      } else {
-        notice.classList.remove('hidden');
-        authArea.innerHTML = `<a href="index.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold">로그인</a>`;
-      }
-    }
-
-    function canEditVideo(v) {
-      if (!me) return false;
-      return TF.isAdmin(me) || v.author_name === me.name;
-    }
-
-    function render() {
-      const q = document.getElementById('search-input').value.trim().toLowerCase();
-      const cat = document.getElementById('category-filter').value;
-
-      const filtered = videos.filter(v => {
-        if (cat !== 'all' && v.category !== cat) return false;
-        if (favOnly && !favoriteIds.has(v.id)) return false;
-        if (!q) return true;
-        const hay = `${v.title || ''} ${v.recommend_reason || ''} ${v.author_name || ''}`.toLowerCase();
-        return hay.includes(q);
-      });
-
-      const grid = document.getElementById('video-grid');
-      const empty = document.getElementById('empty-state');
-      empty.classList.toggle('hidden', filtered.length > 0);
-
-      grid.innerHTML = filtered.map(v => {
-        const yid = extractYouTubeId(v.youtube_url);
-        const thumb = yid ? `https://img.youtube.com/vi/${yid}/hqdefault.jpg` : '';
-        const isFav = favoriteIds.has(v.id);
-        const isHelp = helpfulIds.has(v.id);
-        const editBtn = canEditVideo(v)
-          ? `<button onclick="openEditModal('${esc(v.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300">✏️ 수정</button>`
-          : '';
-
-        return `
-          <article class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-            <button type="button" onclick="openPlayModal('${esc(v.id)}')" class="relative aspect-video bg-slate-950 text-left group">
-              ${thumb ? `<img src="${esc(thumb)}" alt="${esc(v.title)}" class="w-full h-full object-cover group-hover:scale-[1.02] transition" />` : ''}
-              <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[11px] font-semibold text-cyan-300">${esc(v.category || '기타')}</span>
-            </button>
-            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-              <div class="space-y-1.5">
-                <h3 class="font-bold text-sm leading-snug line-clamp-2">${esc(v.title)}</h3>
-                <p class="text-xs text-slate-400 line-clamp-2">${esc(v.recommend_reason || '')}</p>
-                <p class="text-[11px] text-slate-500">${esc(v.author_name || '익명')} · ${esc(kstDateStr(v.created_at))}</p>
-              </div>
-              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-                <div class="flex items-center gap-1.5">
-                  <button onclick="toggleHelpful('${esc(v.id)}')" class="px-2.5 py-1 rounded-lg text-xs border ${isHelp ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-800/70 border-slate-700 text-slate-300'}">
-                    👍 유용해요 ${v.helpful_count ?? 0}
-                  </button>
-                  <button onclick="toggleFavorite('${esc(v.id)}')" class="px-2.5 py-1 rounded-lg text-xs border ${isFav ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800/70 border-slate-700 text-slate-300'}">
-                    ${isFav ? '★ 저장됨' : '☆ 즐겨찾기'}
-                  </button>
-                </div>
-                ${editBtn}
-              </div>
+<!-- 영상 등록 모달 -->
+<div id="submit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
+            <h3 class="font-bold text-base text-white">📺 풋살 영상 등록</h3>
+            <button onclick="closeSubmitModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        </div>
+        <form id="video-form" onsubmit="submitVideo(event)" class="p-5 space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">유튜브 URL <span class="text-rose-400">*</span></label>
+                <input id="input-url" type="url" required oninput="onUrlInput(this.value)" placeholder="https://www.youtube.com/watch?v=... 또는 youtu.be/..."
+                    class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                <p id="url-status" class="text-[11px] text-slate-400 mt-1">유튜브 주소를 붙여넣으면 원문 제목과 썸네일을 불러옵니다.</p>
             </div>
-          </article>
-        `;
-      }).join('');
+
+            <div id="preview-box" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center gap-3">
+                <img id="preview-thumb" src="" alt="썸네일" class="w-24 h-14 object-cover rounded-lg bg-slate-800 shrink-0">
+                <div class="min-w-0 flex-1">
+                    <p class="text-[10px] font-bold text-emerald-400">유튜브 원문 제목</p>
+                    <p id="preview-title" class="text-xs font-bold text-slate-200 line-clamp-2 mt-0.5"></p>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">구분 <span class="text-rose-400">*</span></label>
+                <select id="input-category" required class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <option value="테크닉">테크닉</option>
+                    <option value="전술">전술</option>
+                    <option value="개념">개념</option>
+                    <option value="경기영상">경기영상</option>
+                    <option value="왕초보">왕초보</option>
+                    <option value="기타">기타</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-emerald-400 mb-1">💡 추천 이유 <span class="text-rose-400">*</span></label>
+                <textarea id="input-reason" required rows="3" maxlength="200" placeholder="이 영상을 추천하는 이유나 핵심 포인트를 적어주세요."
+                    class="w-full px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeSubmitModal()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">취소</button>
+                <button id="btn-submit" type="submit" class="flex-2 w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">등록하기</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 영상 수정 모달 (작성자 본인 / 주관리자) -->
+<div id="edit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+    <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
+            <h3 class="font-bold text-base text-white">✏️ 등록 영상 수정</h3>
+            <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        </div>
+        <form id="edit-form" onsubmit="saveVideoEdit(event)" class="p-5 space-y-4">
+            <input type="hidden" id="edit-video-id">
+            <div>
+                <p class="text-[11px] text-slate-400 mb-1">원문 제목 (수정 불가)</p>
+                <p id="edit-video-title" class="text-xs font-bold text-slate-200 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 line-clamp-2"></p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">구분 <span class="text-rose-400">*</span></label>
+                <select id="edit-category" required class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <option value="테크닉">테크닉</option>
+                    <option value="전술">전술</option>
+                    <option value="개념">개념</option>
+                    <option value="경기영상">경기영상</option>
+                    <option value="왕초보">왕초보</option>
+                    <option value="기타">기타</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-emerald-400 mb-1">💡 추천 이유 <span class="text-rose-400">*</span></label>
+                <textarea id="edit-reason" required rows="3" maxlength="200"
+                    class="w-full px-3 py-2 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold text-slate-300">취소</button>
+                <button id="btn-save-edit" type="submit" class="flex-2 w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-bold text-white">수정 저장</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 영상 재생 모달 -->
+<div id="player-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 hidden z-50">
+    <div class="bg-slate-900 w-full max-w-3xl rounded-2xl border border-slate-700 overflow-hidden shadow-2xl">
+        <div class="px-4 py-3 bg-slate-800 flex items-center justify-between gap-2">
+            <h3 id="player-title" class="font-bold text-sm text-white truncate"></h3>
+            <button onclick="closePlayerModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        </div>
+        <div class="relative w-full pt-[56.25%] bg-black">
+            <iframe id="player-frame" class="absolute inset-0 w-full h-full" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="p-4 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+            <p id="player-reason" class="text-xs sm:text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-500/30 rounded-xl px-3 py-2 flex-1"></p>
+            <a id="player-link" href="#" target="_blank" rel="noopener" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold text-slate-300 shrink-0">유튜브 열기 ↗</a>
+        </div>
+    </div>
+</div>
+
+<script id="tf-kit-js">
+    const TF = (() => {
+        const STATS_URL = 'tenfc_stats.html';
+        const ROLE_LABEL = { admin: '주관리자', sub_admin: '부관리자', member: '정회원', guest: '용병', acquaintance: '지인' };
+        const roleOf = u => (u ? (u.role || 'member') : null);
+        const gone = m => !!(m && (m.isWithdrawn || m.is_withdrawn));
+        const isAdmin = u => roleOf(u) === 'admin';
+        const isStaff = u => ['admin', 'sub_admin'].includes(roleOf(u));
+        const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
+        const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
+        const ITEMS = [
+                { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+                { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+                { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+                { key: 'videos', t: '<svg viewBox="0 0 24 17" width="16" height="12" style="display:inline;vertical-align:-1px;margin-right:4px"><rect width="24" height="17" rx="4" fill="#f00"/><path d="M10 5l6 3.5-6 3.5z" fill="#fff"/></svg>Youtube', href: b => b + 'videos.html', ok: () => true },
+                { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin },
+                { key: 'mypage', t: '👤 마이페이지', href: b => b + 'index.html?my=1', ok: u => !!u }
+            ];
+        function resolveUser(members) {
+            const find = n => (n ? members.find(m => m.name === n && !gone(m)) : null) || null;
+            const saved = find(localStorage.getItem('tenfc_logged_user'));
+            const view = new URLSearchParams(location.search).get('view');
+            if (view && isAdmin(saved)) {
+                const t = find(view) || (view === '테스트' ? { name: '테스트', role: 'guest' } : null);
+                if (t) return { user: t, real: saved, viewing: true };
+            }
+            return { user: saved, real: saved, viewing: false };
+        }
+        function renderNav(page, user, opt = {}) {
+            const base = opt.base || '';
+            const html = ITEMS.filter(i => i.ok(user)).map(i => {
+                let href = i.href(base);
+                if (i.key === 'stats' && opt.view) href += '?view=' + encodeURIComponent(opt.view);
+                return `<a href="${href}" class="tf-btn ${i.key === page ? 'tf-active' : 'tf-nav'}"${i.key === page ? ' aria-current="page"' : ''}>${i.t}</a>`;
+            }).join('');
+            document.querySelectorAll('.tf-nav-slot').forEach(el => { el.innerHTML = html; });
+            document.querySelectorAll('.tf-user').forEach(el => { el.textContent = opt.userText || label(user); });
+        }
+        async function clearSession(client) {
+            const tok = localStorage.getItem('tenfc_stat_token');
+            localStorage.removeItem('tenfc_logged_user');
+            localStorage.removeItem('tenfc_stat_token');
+            if (tok && client) { try { await client.rpc('stat_logout', { p_token: tok }); } catch (e) {} }
+        }
+        return { STATS_URL, ROLE_LABEL, roleOf, gone, isAdmin, isStaff, isMember, label, resolveUser, renderNav, clearSession };
+    })();
+</script>
+<script src="tf_points.js?v=6"></script>
+<script>
+const SUPABASE_URL = 'https://bxuiwomkpgqsbyaagmlp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mXkGsaxwwfnnAR3lpE8T1A_n0kiPdZj';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const VIDEO_POINTS = 2;
+const DAILY_LIMIT = 5;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let me = null, members = [], videos = [];
+let periodTab = 'all';
+let category = '전체';
+let searchQuery = '';
+let meta = { videoId: '', title: '', thumbnail: '', url: '' };
+
+function kstDateStr(iso) {
+    return new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function canEditVideo(v) {
+    return !!(me && (me.name === v.author_name || TF.isAdmin(me)));
+}
+
+async function init() {
+    const { data } = await sb.from('members').select('id,name,role,is_withdrawn');
+    members = data || [];
+    const r = TF.resolveUser(members);
+    me = r.user;
+    TF.renderNav('videos', me, { view: r.viewing ? me.name : '' });
+    $('btn-logout').classList.toggle('hidden', !me);
+
+    if (!me) {
+        $('guest-gate').classList.add('hidden');
+        $('member-bar').classList.remove('hidden');
+    } else {
+        $('guest-gate').classList.add('hidden');
+        $('member-bar').classList.remove('hidden');
+    }
+    await loadVideos();
+}
+
+async function logout() {
+    if (!confirm('로그아웃 하시겠습니까?')) return;
+    await TF.clearSession(sb);
+    location.href = 'index.html';
+}
+
+async function loadVideos() {
+    const { data, error } = await sb.from('tenfc_videos').select('*').order('created_at', { ascending: false });
+    if (error) {
+        $('empty-box').textContent = '영상 목록을 불러오지 못했습니다.';
+        $('empty-box').classList.remove('hidden');
+        return;
+    }
+    videos = data || [];
+    render();
+}
+
+function popularity(v) {
+    return (v.liked_by?.length || 0) + (v.favorited_by?.length || 0);
+}
+
+function onSearchInput(val) {
+    searchQuery = (val || '').trim().toLowerCase();
+    $('btn-clear-search').classList.toggle('hidden', !searchQuery);
+    render();
+}
+
+function clearSearch() {
+    $('search-input').value = '';
+    searchQuery = '';
+    $('btn-clear-search').classList.add('hidden');
+    render();
+}
+
+function render() {
+    const box = $('video-list');
+    box.innerHTML = '';
+
+    const now = Date.now();
+    let list = [...videos];
+
+    if (periodTab === 'weekly') {
+        const cutoff = now - 7 * 24 * 3600 * 1000;
+        list = list.filter(v => new Date(v.created_at).getTime() >= cutoff);
+    } else if (periodTab === 'monthly') {
+        const cutoff = now - 30 * 24 * 3600 * 1000;
+        list = list.filter(v => new Date(v.created_at).getTime() >= cutoff);
+    } else if (periodTab === 'favorites') {
+        list = list.filter(v => (v.favorited_by || []).includes(me.name));
     }
 
-    function requireLogin(msg = '로그인 후 이용 가능합니다.') {
-      if (me) return true;
-      alert(msg);
-      return false;
+    if (category !== '전체') {
+        list = list.filter(v => v.category === category);
     }
 
-    async function loadVideos() {
-      if (!sb) return;
-      const { data, error } = await sb
-        .from('tenfc_videos')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) videos = data;
-      render();
+    if (searchQuery) {
+        list = list.filter(v =>
+            String(v.title || '').toLowerCase().includes(searchQuery) ||
+            String(v.recommend_reason || '').toLowerCase().includes(searchQuery) ||
+            String(v.author_name || '').toLowerCase().includes(searchQuery) ||
+            String(v.category || '').toLowerCase().includes(searchQuery)
+        );
     }
 
-    function openPlayModal(id) {
-      const v = videos.find(x => String(x.id) === String(id));
-      if (!v) return;
-      const yid = extractYouTubeId(v.youtube_url);
-      document.getElementById('play-title').textContent = v.title || '';
-      document.getElementById('play-meta').textContent = `${v.category || '기타'} · ${v.author_name || '익명'} · ${kstDateStr(v.created_at)}`;
-      document.getElementById('play-reason').textContent = v.recommend_reason || '';
-      document.getElementById('play-iframe').src = yid ? `https://www.youtube.com/embed/${yid}?autoplay=1` : '';
-      const m = document.getElementById('play-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+    if (periodTab !== 'latest') {
+        list.sort((a, b) => {
+            const diff = popularity(b) - popularity(a);
+            if (diff !== 0) return diff;
+            return new Date(b.created_at) - new Date(a.created_at);
+        });
     }
 
-    function closePlayModal() {
-      document.getElementById('play-iframe').src = '';
-      const m = document.getElementById('play-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+    if (!list.length) {
+        $('empty-box').textContent = '조건에 맞는 영상이 없습니다.';
+        $('empty-box').classList.remove('hidden');
+        return;
+    }
+    $('empty-box').classList.add('hidden');
+    list.forEach((v, idx) => { box.innerHTML += cardHtml(v, false, idx); });
+}
+
+function cardHtml(v, locked, idx = 0) {
+    const likes = v.liked_by || [];
+    const favs = v.favorited_by || [];
+    const score = likes.length + favs.length;
+
+    if (locked) {
+        return `
+        <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden select-none">
+            <div class="filter blur-sm opacity-50 pointer-events-none p-4 space-y-3">
+                <div class="aspect-video bg-slate-800 rounded-xl overflow-hidden">
+                    <img src="${esc(v.thumbnail_url)}" alt="" class="w-full h-full object-cover">
+                </div>
+                <span class="inline-block px-2.5 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded">${esc(v.category)}</span>
+                <p class="font-bold text-white text-sm truncate">${esc(v.title)}</p>
+                <div class="p-3 bg-slate-800 rounded-xl text-xs text-slate-300">추천 이유가 숨겨져 있습니다.</div>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center bg-slate-950/50">
+                <span class="px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300">🔒 회원 전용</span>
+            </div>
+        </div>`;
     }
 
-    function closeCreateModal() {
-      const m = document.getElementById('create-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+    const isLiked = likes.includes(me?.name);
+    const isFav = favs.includes(me?.name);
+    const editable = canEditVideo(v);
+    const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
+    const rankBadge = (periodTab !== 'latest' && periodTab !== 'favorites' && idx < 3 && score > 0)
+        ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-extrabold">${medals[idx]}</span>`
+        : '';
+
+    return `
+    <article class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg">
+        <div>
+            <div onclick="openPlayerModal(${v.id})" class="relative aspect-video bg-slate-950 cursor-pointer group overflow-hidden">
+                <img src="${esc(v.thumbnail_url)}" alt="${esc(v.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <div class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition flex items-center justify-center">
+                    <span class="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center text-sm shadow-lg">▶</span>
+                </div>
+                <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-950/85 text-emerald-400 text-xs font-bold border border-slate-700">${esc(v.category)}</span>
+                    ${rankBadge}
+                </div>
+                <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/80 text-[11px] font-bold text-amber-300">인기 ${score}</span>
+            </div>
+
+            <div class="p-4 space-y-3">
+                <h3 onclick="openPlayerModal(${v.id})" class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 hover:text-emerald-400 cursor-pointer">${esc(v.title)}</h3>
+                <div class="bg-emerald-950/50 border-l-4 border-emerald-400 rounded-r-xl p-3">
+                    <p class="text-[11px] font-bold text-emerald-400 mb-1">💡 ${esc(v.author_name)} 추천 이유 · ${esc(kstDateStr(v.created_at))}</p>
+                    <p class="text-xs sm:text-sm text-slate-100 leading-relaxed break-keep">${esc(v.recommend_reason)}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-4 py-3 bg-slate-950/70 border-t border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <button onclick="toggleMark(${v.id}, 'like')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isLiked ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">
+                    👍 유용해요 ${likes.length}
+                </button>
+            </div>
+            <div class="flex items-center gap-1">
+                <button onclick="toggleMark(${v.id}, 'favorite')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${isFav ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-amber-300'}">
+                    ${isFav ? '★' : '☆'} ${favs.length}
+                </button>
+                ${editable ? `<button onclick="openEditModal(${v.id})" class="px-2 py-1.5 text-xs text-slate-300 hover:text-emerald-400" title="수정">✏️</button>` : ''}
+                ${editable ? `<button onclick="removeVideo(${v.id})" class="px-2 py-1.5 text-xs text-slate-500 hover:text-rose-400" title="삭제">🗑️</button>` : ''}
+            </div>
+        </div>
+    </article>`;
+}
+
+async function toggleMark(id, kind) {
+    if (!me) return alert('로그인 후 이용해주세요.');
+    const v = videos.find(x => x.id === id);
+    if (!v) return;
+
+    let liked = [...(v.liked_by || [])];
+    let favs = [...(v.favorited_by || [])];
+
+    if (kind === 'like') {
+        liked = liked.includes(me.name) ? liked.filter(n => n !== me.name) : [...liked, me.name];
+    } else if (kind === 'favorite') {
+        favs = favs.includes(me.name) ? favs.filter(n => n !== me.name) : [...favs, me.name];
     }
 
-    function openEditModal(id) {
-      const v = videos.find(x => String(x.id) === String(id));
-      if (!v || !canEditVideo(v)) return;
-      document.getElementById('edit-id').value = v.id;
-      document.getElementById('edit-category').value = v.category || '전술';
-      document.getElementById('edit-reason').value = v.recommend_reason || '';
-      const m = document.getElementById('edit-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+    v.liked_by = liked;
+    v.favorited_by = favs;
+    render();
+
+    const { error } = await sb.from('tenfc_videos')
+        .update({ liked_by: liked, favorited_by: favs })
+        .eq('id', id);
+    if (error) {
+        alert('반영 실패: ' + error.message);
+        await loadVideos();
+    }
+}
+
+function parseYoutubeId(url) {
+    const m = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+    return m ? m[1] : null;
+}
+
+let timer;
+function onUrlInput(raw) {
+    clearTimeout(timer);
+    const id = parseYoutubeId(raw.trim());
+    if (!id) {
+        $('preview-box').classList.add('hidden');
+        meta = { videoId: '', title: '', thumbnail: '', url: '' };
+        $('url-status').textContent = raw.trim().length > 4 ? '올바른 유튜브 영상 주소를 입력해주세요.' : '유튜브 주소를 붙여넣으면 원문 제목과 썸네일을 불러옵니다.';
+        return;
+    }
+    $('url-status').textContent = '유튜브 제목을 불러오는 중...';
+    timer = setTimeout(async () => {
+        try {
+            const cleanUrl = `https://www.youtube.com/watch?v=${id}`;
+            const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`);
+            if (!res.ok) throw new Error();
+            const info = await res.json();
+            meta = {
+                videoId: id,
+                title: info.title,
+                thumbnail: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+                url: cleanUrl
+            };
+            $('preview-thumb').src = meta.thumbnail;
+            $('preview-title').textContent = meta.title;
+            $('preview-box').classList.remove('hidden');
+            $('url-status').textContent = '원문 제목을 확인했습니다.';
+        } catch {
+            $('preview-box').classList.add('hidden');
+            meta = { videoId: '', title: '', thumbnail: '', url: '' };
+            $('url-status').textContent = '비공개이거나 불러올 수 없는 유튜브 링크입니다.';
+        }
+    }, 350);
+}
+
+async function submitVideo(e) {
+    e.preventDefault();
+    if (!me) return;
+    if (!meta.videoId || !meta.title) return alert('유효한 유튜브 링크를 입력해주세요.');
+
+    if (videos.some(v => v.video_id === meta.videoId)) {
+        return alert('이미 등록된 중복 영상입니다.');
     }
 
-    function closeEditModal() {
-      const m = document.getElementById('edit-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-
-    async function toggleHelpful(id) {
-      if (!requireLogin('유용해요는 로그인 후 누를 수 있습니다.')) return;
-      const v = videos.find(x => String(x.id) === String(id));
-      if (!v) return;
-      const active = helpfulIds.has(id);
-      const nextCount = Math.max(0, (v.helpful_count ?? 0) + (active ? -1 : 1));
-      if (active) helpfulIds.delete(id); else helpfulIds.add(id);
-      v.helpful_count = nextCount;
-      render();
-      if (sb) {
-        await sb.from('tenfc_videos').update({ helpful_count: nextCount }).eq('id', id);
-      }
-    }
-
-    function toggleFavorite(id) {
-      if (!requireLogin('즐겨찾기는 로그인 후 사용할 수 있습니다.')) return;
-      if (favoriteIds.has(id)) favoriteIds.delete(id); else favoriteIds.add(id);
-      localStorage.setItem(`tenfc_video_favs_${me.name}`, JSON.stringify([...favoriteIds]));
-      render();
-    }
-
-    document.getElementById('open-create-btn').addEventListener('click', () => {
-      if (!requireLogin('영상 등록은 로그인 후 가능합니다.')) return;
-      const m = document.getElementById('create-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    });
-
-    document.getElementById('create-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!requireLogin()) return;
-
-      const canEarn = typeof window.TFP?.canEarn === 'function' ? window.TFP.canEarn(me) : true;
-      if (canEarn && !TF.isAdmin(me)) {
-        const todayStr = typeof window.TFP?.today === 'function' ? window.TFP.today() : kstDateStr();
+    if (TFP.canEarn(me) && !TF.isAdmin(me)) {
+        const todayStr = TFP.today();
         const todayCount = videos.filter(v => v.author_name === me.name && kstDateStr(v.created_at) === todayStr).length;
         if (todayCount >= DAILY_LIMIT) {
-          return alert(`하루에 최대 ${DAILY_LIMIT}개까지만 영상을 등록할 수 있습니다.`);
+            return alert(`하루에 최대 ${DAILY_LIMIT}개까지만 영상을 등록할 수 있습니다.`);
         }
-      }
-
-      const payload = {
-        youtube_url: document.getElementById('create-url').value.trim(),
-        title: document.getElementById('create-title').value.trim(),
-        category: document.getElementById('create-category').value,
-        recommend_reason: document.getElementById('create-reason').value.trim(),
-        author_name: me.name,
-        helpful_count: 0,
-        created_at: new Date().toISOString()
-      };
-
-      if (sb) {
-        const { data, error } = await sb.from('tenfc_videos').insert(payload).select().single();
-        if (error) return alert('등록 중 오류가 발생했습니다.');
-        videos.unshift(data);
-      } else {
-        videos.unshift({ id: String(Date.now()), ...payload });
-      }
-
-      e.target.reset();
-      closeCreateModal();
-      render();
-    });
-
-    document.getElementById('edit-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('edit-id').value;
-      const v = videos.find(x => String(x.id) === String(id));
-      if (!v || !canEditVideo(v)) return;
-
-      const category = document.getElementById('edit-category').value;
-      const recommend_reason = document.getElementById('edit-reason').value.trim();
-
-      if (sb) {
-        const { error } = await sb.from('tenfc_videos').update({ category, recommend_reason }).eq('id', id);
-        if (error) return alert('수정 중 오류가 발생했습니다.');
-      }
-      v.category = category;
-      v.recommend_reason = recommend_reason;
-      closeEditModal();
-      render();
-    });
-
-    document.getElementById('search-input').addEventListener('input', render);
-    document.getElementById('category-filter').addEventListener('change', render);
-    document.getElementById('fav-only-btn').addEventListener('click', (e) => {
-      if (!requireLogin('즐겨찾기 필터는 로그인 후 사용할 수 있습니다.')) return;
-      favOnly = !favOnly;
-      e.currentTarget.classList.toggle('border-amber-400', favOnly);
-      e.currentTarget.classList.toggle('text-amber-300', favOnly);
-      render();
-    });
-
-    function init() {
-      me = getCurrentUser();
-      if (me) {
-        try {
-          const saved = JSON.parse(localStorage.getItem(`tenfc_video_favs_${me.name}`) || '[]');
-          favoriteIds = new Set(saved);
-        } catch {}
-      }
-      renderNav();
-      loadVideos();
     }
 
-    init();
-  </script>
+    const btn = $('btn-submit');
+    btn.disabled = true;
+    btn.textContent = '등록 중...';
+
+    try {
+        const cat = $('input-category').value;
+        const reason = $('input-reason').value.trim();
+        const { data: inserted, error } = await sb.from('tenfc_videos').insert({
+            video_id: meta.videoId,
+            original_url: meta.url,
+            title: meta.title,
+            thumbnail_url: meta.thumbnail,
+            category: cat,
+            recommend_reason: reason,
+            author_name: me.name,
+            liked_by: [],
+            disliked_by: [],
+            favorited_by: []
+        }).select().single();
+
+        if (error || !inserted) {
+            alert(error?.code === '23505' ? '이미 등록된 중복 영상입니다.' : '등록 실패: ' + (error?.message || ''));
+            return;
+        }
+
+        let msg = '영상이 등록되었습니다.';
+        if (TFP.canEarn(me)) {
+            const ok = await TFP.award(sb, me, 'video:' + inserted.id, VIDEO_POINTS, '풋살 영상 등록: ' + inserted.title);
+            if (ok) {
+                msg += ``;
+            }
+        }
+        alert(msg);
+        closeSubmitModal();
+        await loadVideos();
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '등록하기';
+    }
+}
+
+function openEditModal(id) {
+    const v = videos.find(x => x.id === id);
+    if (!v) return;
+    if (!canEditVideo(v)) return alert('등록한 본인만 수정할 수 있습니다.');
+
+    $('edit-video-id').value = v.id;
+    $('edit-video-title').textContent = v.title;
+    $('edit-category').value = v.category || '기타';
+    $('edit-reason').value = v.recommend_reason || '';
+    $('edit-modal').classList.remove('hidden');
+}
+
+function closeEditModal() {
+    $('edit-modal').classList.add('hidden');
+}
+
+async function saveVideoEdit(e) {
+    e.preventDefault();
+    const id = Number($('edit-video-id').value);
+    const v = videos.find(x => x.id === id);
+    if (!v) return;
+    if (!canEditVideo(v)) return alert('등록한 본인만 수정할 수 있습니다.');
+
+    const cat = $('edit-category').value;
+    const reason = $('edit-reason').value.trim();
+    if (!reason) return alert('추천 이유를 입력해주세요.');
+
+    const btn = $('btn-save-edit');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    try {
+        const { error } = await sb.from('tenfc_videos')
+            .update({ category: cat, recommend_reason: reason })
+            .eq('id', id);
+        if (error) return alert('수정 실패: ' + error.message);
+
+        closeEditModal();
+        await loadVideos();
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '수정 저장';
+    }
+}
+
+async function removeVideo(id) {
+    const v = videos.find(x => x.id === id);
+    if (!v || !canEditVideo(v)) return alert('등록한 본인만 삭제할 수 있습니다.');
+    if (!confirm('이 영상을 삭제하시겠습니까?')) return;
+    const { error } = await sb.from('tenfc_videos').delete().eq('id', id);
+    if (error) return alert('삭제 실패: ' + error.message);
+    await loadVideos();
+}
+
+function setPeriodTab(tab) {
+    periodTab = tab;
+    document.querySelectorAll('.period-tab').forEach(b => {
+        b.className = 'period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap';
+    });
+    const active = $('tab-' + tab);
+    if (active) active.className = 'period-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white transition whitespace-nowrap';
+    render();
+}
+
+function setCategory(cat) {
+    category = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => {
+        const hit = b.dataset.cat === cat;
+        b.className = `cat-btn px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap ${hit ? 'bg-slate-200 text-slate-900' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+    });
+    render();
+}
+
+function openSubmitModal() {
+    if (!me) return alert('로그인 후 이용해주세요.');
+    $('video-form').reset();
+    $('preview-box').classList.add('hidden');
+    $('url-status').textContent = '유튜브 주소를 붙여넣으면 원문 제목과 썸네일을 불러옵니다.';
+    meta = { videoId: '', title: '', thumbnail: '', url: '' };
+    $('submit-modal').classList.remove('hidden');
+}
+
+function closeSubmitModal() {
+    $('submit-modal').classList.add('hidden');
+}
+
+function openPlayerModal(id) {
+    
+    const v = videos.find(x => x.id === id);
+    if (!v) return;
+    $('player-title').textContent = `[${v.category}] ${v.title}`;
+    $('player-frame').src = `https://www.youtube.com/embed/${v.video_id}?autoplay=1`;
+    $('player-reason').textContent = `💡 ${v.author_name} 추천 이유: ${v.recommend_reason}`;
+    $('player-link').href = v.original_url;
+    $('player-modal').classList.remove('hidden');
+}
+
+function closePlayerModal() {
+    $('player-frame').src = '';
+    $('player-modal').classList.add('hidden');
+}
+
+init();
+</script>
 </body>
 </html>

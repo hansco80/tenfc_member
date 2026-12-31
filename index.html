@@ -162,7 +162,7 @@
 
         <div id="points-card" class="hidden mb-4 bg-pink-950/30 border border-pink-500/30 p-3 rounded-xl flex justify-between items-center">
             <span class="text-xs text-pink-300 font-bold">🎁 내 포인트</span>
-            <span><b id="points-balance" class="text-lg text-pink-300">0</b><span class="text-xs text-slate-400"> 점</span> <a href="store.html" class="ml-2 text-[11px] underline text-sky-300">상세 내역 보기 ›</a></span>
+            <span><b id="points-balance" class="text-lg text-pink-300">0</b><span class="text-xs text-slate-400"> 점</span></span>
         </div>
 
         <div id="blind-notice-box" class="hidden bg-rose-950/40 border border-rose-800/60 p-3 rounded-xl text-center mb-6">
@@ -194,6 +194,11 @@
 
         <div id="chart-card-container" class="bg-slate-900/40 p-4 rounded-xl border border-slate-700 mb-6">
             <h3 class="text-xs font-semibold text-slate-300 mb-3 uppercase tracking-wider">📈 평점 변동 이력</h3>
+            <div id="chart-range" class="flex gap-1 justify-end mb-2">
+                <button data-m="6" onclick="setChartRange(6)" class="tf-btn tf-nav !py-1">6개월</button>
+                <button data-m="12" onclick="setChartRange(12)" class="tf-btn tf-nav !py-1">1년</button>
+                <button data-m="0" onclick="setChartRange(0)" class="tf-btn tf-nav !py-1">전체</button>
+            </div>
             <div id="chart-wrapper" class="relative h-48">
                 <canvas id="ratingChart"></canvas>
             </div>
@@ -253,7 +258,7 @@
             </div>
             <div class="flex gap-2 flex-wrap justify-center md:justify-end">
                 <span class="tf-nav-slot contents"></span>
-                <button onclick="switchToMyPage()" class="tf-btn tf-nav">👤 마이페이지</button>
+                
                 <button onclick="logout()" class="tf-btn tf-logout">🚪 로그아웃</button>
             </div>
         </header>
@@ -325,11 +330,15 @@
 
         <div class="bg-slate-900/60 p-3 md:p-4 rounded-xl border border-slate-700 md:overflow-x-auto">
             <h3 class="text-xs font-semibold text-emerald-400 mb-3 uppercase tracking-wider">🛠️ 관리자 멤버 상세 관리</h3>
+            <div class="flex gap-2 mb-2">
+                <input id="admin-search" type="search" oninput="filterAdminList()" placeholder="🔍 이름 검색 (예: 민)" class="flex-1 min-w-0 md:max-w-xs bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <button onclick="changeSort('joined')" id="btn-sort-joined" class="tf-btn tf-nav">📅 가입순</button>
+            </div>
             <div class="md:hidden flex items-center gap-2 mb-3">
                 <select id="mobile-sort" onchange="setSortField(this.value)" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
                 <button id="mobile-sort-dir" onclick="toggleSortOrder()" class="tf-btn tf-nav">▲ 오름차순</button>
             </div>
-            <div id="admin-member-cards" class="md:hidden space-y-2"></div>
+            <div id="admin-member-cards" class="md:hidden space-y-1"></div>
             <table class="hidden md:table w-full text-left text-xs text-slate-300">
                 <thead class="bg-slate-800 text-slate-400 uppercase select-none">
                     <tr>
@@ -339,7 +348,6 @@
                         <th class="p-3 whitespace-nowrap">포지션</th>
                         <th id="th-rating-header" class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('rating')">현재 평점 <span id="sort-icon-rating" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('attendance')">출석 횟수 / 참석률 <span id="sort-icon-attendance" class="text-slate-500">↕</span></th>
-                        <th id="th-points" class="p-3 whitespace-nowrap cursor-pointer hover:text-emerald-400 transition" onclick="changeSort('points')">포인트 <span id="sort-icon-points" class="text-slate-500">↕</span></th>
                         <th class="p-3 whitespace-nowrap">연락처 / 카톡 닉네임</th>
                         <th id="th-login-tracking" class="p-3 text-center whitespace-nowrap cursor-pointer hover:text-emerald-400 transition hidden" onclick="changeSort('loginCount')">
                             로그인 이력 <span id="sort-icon-loginCount" class="text-slate-500">↕</span>
@@ -409,6 +417,7 @@
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">가입일</label>
                         <input type="text" id="add-joindate" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white" value="2026년">
+                        <label class="block text-xs text-slate-400 mt-1">입회일 (가입순 정렬용)</label><input type="date" id="add-joined-on" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
                     </div>
                 </div>
                 <div>
@@ -492,6 +501,7 @@
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">가입일</label>
                         <input type="text" id="edit-joindate" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
+                        <label class="block text-xs text-slate-400 mt-1">입회일 (가입순 정렬용)</label><input type="date" id="edit-joined-on" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
                     </div>
                 </div>
                 <div>
@@ -586,14 +596,14 @@
             const isMember = u => ['admin', 'sub_admin', 'member'].includes(roleOf(u));
             const label = u => u ? `${u.name} 님 (${ROLE_LABEL[roleOf(u)] || '정회원'})` : '비회원 (방문자)';
                        const ITEMS = [
-    { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
-    { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
-    { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
-{ key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
-{ key: 'videos', t: '📺 영상',     href: b => b + 'videos.html',      ok: u => !!u }, // 원하는 권한 조건으로 지정
-    { key: 'store',  t: '🎁 포인트',    href: b => b + 'store.html',       ok: isAdmin },
-    { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin }
-];
+                { key: 'home',   t: '🏠 메인',     href: b => b + 'index.html',       ok: () => true },
+                { key: 'match',  t: '⚽ 운동일정', href: b => b + 'match.html',       ok: () => true },
+                { key: 'stats',  t: '📊 팀 집계',  href: () => STATS_URL,             ok: isMember },
+                { key: 'polls',  t: '🗳️ 투표',     href: b => b + 'polls.html',       ok: u => !!u },
+                { key: 'videos', t: '<svg viewBox="0 0 24 17" width="16" height="12" style="display:inline;vertical-align:-1px;margin-right:4px"><rect width="24" height="17" rx="4" fill="#f00"/><path d="M10 5l6 3.5-6 3.5z" fill="#fff"/></svg>Youtube', href: b => b + 'videos.html', ok: () => true },
+                { key: 'rating', t: '⭐ 평점관리', href: b => b + 'rating_vote.html', ok: isAdmin },
+                { key: 'mypage', t: '👤 마이페이지', href: b => b + 'index.html?my=1', ok: u => !!u }
+            ];
 
             // 저장된 로그인 사용자 + (주관리자 한정) ?view= 미리보기 대상 결정
             function resolveUser(members) {
@@ -665,7 +675,7 @@
         }
 
         let teamTotalMatches = 0;
-        let manualTeamTotalFloor = 40;
+        let manualTeamTotalFloor = 0;
         let activeRegularMemberCount = 0;
         let membersData = [];
         let currentUser = null;
@@ -681,7 +691,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('team_settings').select('team_total_matches').eq('id', 1).maybeSingle();
-                if (!error && data) manualTeamTotalFloor = Number(data.team_total_matches) || manualTeamTotalFloor;
+                if (!error && data) manualTeamTotalFloor = Number(data.team_total_matches) || 0;
             } catch (e) { console.error('팀 설정 로딩 실패:', e); }
         }
 
@@ -722,7 +732,7 @@
         function getUpdatedHistory(history, newScore) {
             let historyArr = Array.isArray(history) ? [...history] : [];
             const now = new Date();
-            const todayStr = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+            const todayStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
             const existingIdx = historyArr.findIndex(h => h.date === todayStr);
             if (existingIdx !== -1) historyArr[existingIdx].score = newScore;
             else historyArr.push({ date: todayStr, score: newScore });
@@ -771,6 +781,8 @@
                     deletedMembers = mapped.filter(m => m.deletedAt);
                     membersData = mapped.filter(m => !m.deletedAt);
                     if (!includePhoto) await loadPhotoFlags();
+                    const jd = await supabaseClient.from('members').select('id, joined_on');
+                    if (!jd.error) { const map = new Map(jd.data.map(r => [r.id, r.joined_on])); membersData.forEach(m => { m.joinedOn = map.get(m.id) || ''; }); }
                     await loadTeamSettings();
                     recomputeTeamSummary();
                     return true;
@@ -878,7 +890,7 @@
                     await recordLoginSession(foundUser);
                     currentUser = foundUser;
                     document.getElementById('login-container').classList.add('hidden');
-                    if (currentUser.role === 'admin' || currentUser.role === 'sub_admin') {
+                    if ((currentUser.role === 'admin' || currentUser.role === 'sub_admin') && !new URLSearchParams(location.search).get('my')) {
                         document.getElementById('admin-container').classList.remove('hidden');
                         loadAdminDashboard();
                     } else {
@@ -891,7 +903,13 @@
             }
         }
 
+        function goNext() {
+            if (new URLSearchParams(location.search).get('next') === 'stats' && localStorage.getItem('tenfc_stat_token')) { location.replace('tenfc_stats.html'); return true; }
+            return false;
+        }
+
         async function initApp() {
+            if (localStorage.getItem('tenfc_logged_user') && goNext()) return;
             try { await initAppInner(); }
             finally { document.documentElement.classList.remove('booting'); }
         }
@@ -1017,6 +1035,7 @@
                 currentUser = user;
                 localStorage.setItem('tenfc_logged_user', user.name);
                 await issueStatToken(user.name, inputPw);
+                if (goNext()) return;
                 document.getElementById('login-container').classList.add('hidden');
                 document.getElementById('login-error').classList.add('hidden');
 
@@ -1158,7 +1177,7 @@
                 const iconEl = document.getElementById(`r-sort-${f}`);
                 if (iconEl) {
                     if (restrictedSortField === f) {
-                        iconEl.innerText = restrictedSortOrder === 'asc' ? '▲' : '▼';
+                        iconEl.innerText = (restrictedSortOrder === 'asc') !== (f === 'birth') ? '▲' : '▼';
                         iconEl.className = 'text-emerald-400 font-bold';
                     } else {
                         iconEl.innerText = '↕';
@@ -1188,7 +1207,7 @@
             const cards1 = document.getElementById('member-restricted-cards');
             const rSel = document.getElementById('r-mobile-sort'), rDir = document.getElementById('r-mobile-sort-dir');
             if (rSel) rSel.value = restrictedSortField;
-            if (rDir) rDir.textContent = restrictedSortOrder === 'asc' ? '▲ 오름차순' : '▼ 내림차순';
+            if (rDir) rDir.textContent = restrictedSortField === 'birth' ? (restrictedSortOrder === 'asc' ? '▼ 나이 많은 순' : '▲ 나이 적은 순') : (restrictedSortOrder === 'asc' ? '▲ 오름차순' : '▼ 내림차순');
             if (mqMobile.matches) {
                 if (tbody1) tbody1.innerHTML = '';
                 if (cards1) cards1.innerHTML = displayList.map(m => {
@@ -1233,8 +1252,8 @@
 
         function getMemberGroupRank(m) {
             if (m.isWithdrawn) return 4;
-            if (m.role === 'guest') return 2;
-            if (m.role === 'acquaintance') return 3;
+            if (m.role === 'acquaintance') return 2;
+            if (m.role === 'guest') return 3;
             return 1;
         }
 
@@ -1243,12 +1262,12 @@
             const viewName = new URLSearchParams(location.search).get('view') || '';
             const realUser = membersData.find(m => m.name === localStorage.getItem('tenfc_logged_user'));
             const viewing = !!viewName && !!realUser && realUser.role === 'admin' && !!currentUser && currentUser.name === viewName;
-            TF.renderNav('home', currentUser, viewing ? { view: viewName, userText: `${viewName} 님 화면 (주관리자 ${realUser.name} 미리보기)` } : {});
+            TF.renderNav(new URLSearchParams(location.search).get('my') ? 'mypage' : 'home', currentUser, viewing ? { view: viewName, userText: `${viewName} 님 화면 (주관리자 ${realUser.name} 미리보기)` } : {});
             const showPts = canSeePoints();
             if (!showPts) { const pc = document.getElementById('points-card'); if (pc) pc.classList.add('hidden'); }
         }
 
-        function canSeePoints() { return isRealAdmin() && !!currentUser && currentUser.name === localStorage.getItem('tenfc_logged_user'); }
+        function canSeePoints() { return false && isRealAdmin() && !!currentUser && currentUser.name === localStorage.getItem('tenfc_logged_user'); }
         function isRealAdmin() { const u = membersData.find(m => m.name === localStorage.getItem('tenfc_logged_user')); return !!u && u.role === 'admin'; }
         let pointBalances = {}, pointsFetching = false, pointsLoaded = false, pointsError = false;
         async function refreshPoints() {
@@ -1261,7 +1280,7 @@
         }
 
         function loadAdminDashboard() {
-            if (currentUser && currentUser.role === 'admin' && !pointsLoaded && !pointsFetching) refreshPoints();
+            
             updateTopLinks();
             document.getElementById('admin-team-matches').innerText = `${teamTotalMatches}회`;
             document.getElementById('admin-member-total-count').innerText = `${activeRegularMemberCount}명`;
@@ -1319,6 +1338,9 @@
                     const valA = pointBalances[a.name] || 0;
                     const valB = pointBalances[b.name] || 0;
                     return currentSortOrder === 'asc' ? valA - valB : valB - valA;
+                } else if (currentSortField === 'joined') {
+                    const c = (a.joinedOn || '').localeCompare(b.joinedOn || '');
+                    return currentSortOrder === 'asc' ? c : -c;
                 } else if (currentSortField === 'loginCount') {
                     const valA = a.loginCount || 0;
                     const valB = b.loginCount || 0;
@@ -1331,7 +1353,7 @@
                 const iconEl = document.getElementById(`sort-icon-${f}`);
                 if (iconEl) {
                     if (currentSortField === f) {
-                        iconEl.innerText = currentSortOrder === 'asc' ? '▲' : '▼';
+                        iconEl.innerText = (currentSortOrder === 'asc') !== (f === 'birth') ? '▲' : '▼';
                         iconEl.className = 'text-emerald-400 font-bold';
                     } else {
                         iconEl.innerText = '↕';
@@ -1345,18 +1367,18 @@
             const mobile = mqMobile.matches;
             const cardsBox = document.getElementById('admin-member-cards');
             if (cardsBox) cardsBox.innerHTML = '';
-            const showPtsCol = isAdmin && isRealAdmin();
+            const showPtsCol = false;
             const sortSel = document.getElementById('mobile-sort');
             if (sortSel) {
                 const opts = [['name', '이름순'], ['birth', '출생년도순']];
                 if (isAdmin) opts.push(['rating', '평점순']);
-                opts.push(['attendance', '출석순']);
+                opts.push(['attendance', '출석순'], ['joined', '가입순']);
                 if (showPtsCol) opts.push(['points', '포인트순']);
                 if (isAdmin) opts.push(['loginCount', '로그인순']);
                 sortSel.innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === currentSortField ? 'selected' : ''}>${l}</option>`).join('');
             }
             const sortDir = document.getElementById('mobile-sort-dir');
-            if (sortDir) sortDir.textContent = currentSortOrder === 'asc' ? '▲ 오름차순' : '▼ 내림차순';
+            if (sortDir) sortDir.textContent = currentSortField === 'birth' ? (currentSortOrder === 'asc' ? '▼ 나이 많은 순' : '▲ 나이 적은 순') : (currentSortOrder === 'asc' ? '▲ 오름차순' : '▼ 내림차순');
 
             const groupCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
             displayList.forEach(m => { groupCount[getMemberGroupRank(m)]++; });
@@ -1368,12 +1390,14 @@
                     const open = adminGroupOpen[grp];
                     if (mobile) {
                         const hd = document.createElement('div');
+                    hd.setAttribute('data-head', '');
                         hd.className = 'bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 cursor-pointer flex justify-between items-center text-xs font-bold text-slate-200 select-none';
                         hd.onclick = () => toggleAdminGroup(grp);
                         hd.innerHTML = `<span>${GROUP_LABEL[grp]} <span class="text-slate-400 font-normal">${groupCount[grp]}명</span></span><span class="text-slate-400">${open ? '접기 ▲' : '펼치기 ▼'}</span>`;
                         cardsBox.appendChild(hd);
                     } else {
                         const hr = document.createElement('tr');
+                    hr.setAttribute('data-head', '');
                         hr.className = 'bg-slate-800/80 cursor-pointer hover:bg-slate-700/80';
                         hr.onclick = () => toggleAdminGroup(grp);
                         hr.innerHTML = `<td colspan="10" class="p-3 text-xs font-bold text-slate-200 select-none">${GROUP_LABEL[grp]} <span class="text-slate-400 font-normal">${groupCount[grp]}명</span> <span class="float-right text-slate-400">${open ? '접기 ▲' : '펼치기 ▼'}</span></td>`;
@@ -1400,32 +1424,27 @@
                         const d = new Date(m.lastLoginAt);
                         loginText = `${String(d.getFullYear()).slice(-2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
                     }
-                    const ptsText = TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600">-</span>';
-                    const stat = (label, val, cls) => `<div class="bg-slate-800/70 rounded-lg px-2.5 py-1.5"><div class="text-[10px] text-slate-500">${label}</div><div class="text-[11px] ${cls || 'text-slate-200'} font-medium">${val}</div></div>`;
                     const card = document.createElement('div');
                     card.setAttribute('data-card', '');
-                    card.className = `bg-slate-900/70 border border-slate-700/70 rounded-xl p-3 space-y-2.5 ${m.isWithdrawn ? 'opacity-60' : ''}`;
+                    card.dataset.name = m.name; card.dataset.grp = grp;
+                    card.className = `bg-slate-900/70 border border-slate-700/70 rounded-lg px-2 py-1.5 ${m.isWithdrawn ? 'opacity-60' : ''}`;
                     card.innerHTML = `
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-start gap-2.5 min-w-0">
-                                ${isAdmin ? `<input type="checkbox" class="member-checkbox mt-1 w-4 h-4 shrink-0 accent-emerald-500" value="${m.name}">` : ''}
-                                <div class="min-w-0">
-                                    <div class="text-sm font-bold text-white break-all">
-                                        ${memberHasPhoto(m) ? `<button type="button" onclick="openPhotoPreview('${m.name}')" class="mr-1">🖼️</button>` : ''}${isAdmin ? `<span onclick="openMemberPageInNewTab('${m.name}')" class="cursor-pointer underline decoration-slate-600 underline-offset-2">${m.name}</span>` : m.name}${roleBadge}
-                                    </div>
-                                    <div class="text-[11px] text-slate-400 mt-0.5">${calculateInternationalAge(m.birth)}${m.position ? ' · ' + m.position : ''}</div>
-                                </div>
+                        <div class="flex items-center gap-1.5">
+                            ${isAdmin ? `<input type="checkbox" class="member-checkbox w-4 h-4 shrink-0 accent-emerald-500" value="${m.name}">` : ''}
+                            <div class="min-w-0 flex-1 truncate">
+                                ${memberHasPhoto(m) ? `<button type="button" onclick="openPhotoPreview('${m.name}')" class="text-xs">🖼️</button>` : ''}
+                                <span ${isAdmin ? `onclick="openMemberPageInNewTab('${m.name}')"` : ''} class="text-[13px] font-bold text-white">${m.name}</span>${roleBadge}
+                                <span class="text-[10px] text-slate-400 ml-1">${formatShortBirthAge(m.birth)}${m.position ? ' · ' + m.position : ''}</span>
                             </div>
-                            ${isAdmin ? `<span class="shrink-0 px-2 py-0.5 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">${ratingDisplay}</span>` : ''}
+                            ${isAdmin ? `<span class="shrink-0 text-[11px] font-extrabold text-emerald-300">${m.rating} ${numericScore}</span>
+                            <button onclick="openAdminEdit('${m.name}')" class="shrink-0 px-2 py-0.5 rounded bg-emerald-700 text-[11px]" aria-label="수정">✏️</button>` : ''}
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            ${stat('출석 / 참석률', `${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span>`)}
-                            ${showPtsCol ? stat('포인트', ptsText, 'text-pink-300') : ''}
-                            ${isAdmin ? stat('로그인', `<span class="text-emerald-400 font-bold">${m.loginCount || 0}회</span> <span class="text-slate-500">${loginText}</span>`) : ''}
-                        </div>
-                        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300">
-                            <div class="min-w-0">${phoneHtml}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></div>
-                            ${isAdmin ? `<button onclick="openAdminEdit('${m.name}')" class="tf-btn tf-primary shrink-0">✏️ 수정</button>` : ''}
+                        <div class="flex items-center gap-2 text-[10px] text-slate-400 whitespace-nowrap overflow-hidden mt-0.5">
+                            <span>출석 ${m.attendedMatches}/${teamTotalMatches} <b class="text-indigo-400">${attRate}%</b></span>
+                            ${isAdmin ? `<span title="${loginText}">로그인 ${m.loginCount || 0}</span>` : ''}
+                            ${currentSortField === 'joined' && m.joinedOn ? `<span>가입 ${m.joinedOn}</span>` : ''}
+                            <span>${phoneHtml}</span>
+                            <span class="text-amber-300 truncate">${m.kakaoId || ''}</span>
                         </div>`;
                     if (grp !== 1 && !adminGroupOpen[grp]) card.classList.add('hidden');
                     cardsBox.appendChild(card);
@@ -1433,6 +1452,7 @@
                 }
 
                 const tr = document.createElement('tr');
+                tr.dataset.name = m.name; tr.dataset.grp = grp;
                 tr.className = `hover:bg-slate-700/35 transition ${m.isWithdrawn ? 'opacity-60 bg-rose-950/10' : ''}`;
 
                 let rowHtml = '';
@@ -1455,7 +1475,6 @@
 
                 rowHtml += `
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.attendedMatches}회 / ${teamTotalMatches}회 <span class="text-indigo-400 font-bold">(${attRate}%)</span></td>
-                    ${isAdmin && isRealAdmin() ? `<td class="p-3 whitespace-nowrap font-bold text-pink-300">${TFP.canEarn(m) ? (pointsError ? '<span class="text-rose-400 text-[10px]">오류</span>' : pointsLoaded ? (pointBalances[m.name] || 0) + '점' : '…') : '<span class="text-slate-600 font-normal">-</span>'}</td>` : ''}
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.fullPhone && m.fullPhone.replace(/[^0-9+]/g, '').length >= 7 ? `<a href="tel:${m.fullPhone.replace(/[^0-9+]/g, '')}" onclick="event.stopPropagation()" class="underline decoration-emerald-400/70 underline-offset-2 hover:text-emerald-300">${m.fullPhone}</a>` : (m.fullPhone || '-')}<br><span class="text-amber-300">${m.kakaoId || '-'}</span></td>
                 `;
 
@@ -1478,6 +1497,9 @@
                 if (grp !== 1 && !adminGroupOpen[grp]) tr.classList.add('hidden');
                 tbody.appendChild(tr);
             });
+            const jb = document.getElementById('btn-sort-joined');
+            jb.textContent = currentSortField === 'joined' ? `📅 가입순 ${currentSortOrder === 'asc' ? '▲' : '▼'}` : '📅 가입순';
+            filterAdminList();
             updateSelectedCount();
             renderDeletedSection();
         }
@@ -1565,7 +1587,7 @@
 
         // 정회원 외 구분(용병/지인/탈퇴)은 기본 접힘, 눌러서 펼침
         const adminGroupOpen = { 2: false, 3: false, 4: false };
-        const GROUP_LABEL = { 2: '🟡 용병', 3: '🟣 지인', 4: '⚪ 탈퇴 멤버' };
+        const GROUP_LABEL = { 2: '🟣 지인', 3: '🟡 용병', 4: '⚪ 탈퇴 멤버' };
         function toggleAdminGroup(g) {
             adminGroupOpen[g] = !adminGroupOpen[g];
             if (!adminGroupOpen[g]) membersData.forEach(m => { if (getMemberGroupRank(m) === g) { const cb = Array.from(document.querySelectorAll('.member-checkbox')).find(c => c.value === m.name); if (cb) cb.checked = false; } });
@@ -1655,7 +1677,7 @@
             const rating = document.getElementById('add-rating').value.trim().toUpperCase() || "C";
             const initialScore = scoreMap[rating] !== undefined ? scoreMap[rating] : 6.5;
             const now = new Date();
-            const todayStr = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+            const todayStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
 
             const addPhotoFile = document.getElementById('add-photo-file')?.files?.[0];
             let initialPhoto = "";
@@ -1690,6 +1712,11 @@
 
             const { data, error } = await supabaseClient.from('members').insert([newMemberRow]).select('id').maybeSingle();
             if (error) { alert('등록 실패: ' + error.message); return; }
+            const joinedOn = document.getElementById('add-joined-on').value;
+            if (joinedOn) {
+                const r = await supabaseClient.from('members').update({ joined_on: joinedOn }).eq('name', newMemberRow.name);
+                if (r.error) alert('입회일 저장 실패: ' + r.error.message);
+            }
 
             membersData.push({
                 id: data ? data.id : Date.now(),
@@ -1710,7 +1737,8 @@
                 history: newMemberRow.history,
                 feedback: newMemberRow.feedback,
                 loginCount: 0,
-                lastLoginAt: null
+                lastLoginAt: null,
+                joinedOn
             });
             recomputeTeamSummary();
 
@@ -1747,6 +1775,15 @@
         }
 
         function rowHiddenOf(cb) { const r = cb.closest('tr, [data-card]'); return !r || r.classList.contains('hidden'); }
+        function filterAdminList() {
+            const q = (document.getElementById('admin-search').value || '').trim();
+            document.querySelectorAll('#admin-member-list [data-name], #admin-member-cards [data-name]').forEach(el => {
+                const g = Number(el.dataset.grp);
+                el.classList.toggle('hidden', q ? !el.dataset.name.includes(q) : (g !== 1 && !adminGroupOpen[g]));
+            });
+            document.querySelectorAll('[data-head]').forEach(el => el.classList.toggle('hidden', !!q));
+        }
+
         function updateSelectedCount() {
             const el = document.getElementById('selected-count');
             if (el) el.textContent = `선택 ${document.querySelectorAll('.member-checkbox:checked').length}명`;
@@ -1899,6 +1936,7 @@
             document.getElementById('edit-position').value = m.position;
             document.getElementById('edit-birth').value = m.birth || '';
             document.getElementById('edit-joindate').value = m.joinDate || '';
+            document.getElementById('edit-joined-on').value = m.joinedOn || '';
             document.getElementById('edit-address').value = m.address || '';
             document.getElementById('edit-attended').value = m.attendedMatches;
             document.getElementById('edit-role-type').value = m.role || 'member';
@@ -1921,7 +1959,7 @@
             const fileInput = document.getElementById('edit-photo-file');
             const newRating = document.getElementById('edit-rating').value.trim().toUpperCase();
             const newScore = scoreMap[newRating] !== undefined ? scoreMap[newRating] : 6.5;
-            const updatedHistory = getUpdatedHistory(m.history, newScore);
+            const updatedHistory = newRating === m.rating ? m.history : getUpdatedHistory(m.history, newScore);
 
             let finalPhoto = m.photo || "";
             if (fileInput.files && fileInput.files[0]) {
@@ -1951,6 +1989,11 @@
 
             const { error } = await supabaseClient.from('members').update(updatedFields).eq('name', name);
             if (error) { alert('수정 실패: ' + error.message); return; }
+            const joinedOn = document.getElementById('edit-joined-on').value;
+            if (joinedOn !== (m.joinedOn || '')) {
+                const r = await supabaseClient.from('members').update({ joined_on: joinedOn || null }).eq('name', name);
+                if (r.error) alert('입회일 저장 실패: ' + r.error.message); else m.joinedOn = joinedOn;
+            }
 
             Object.assign(m, {
                 rating: updatedFields.rating,
@@ -1975,13 +2018,27 @@
             loadAdminDashboard();
         });
 
-        function renderChart(history) {
+        let chartMonths = 12, chartHistory = [];
+        function setChartRange(n) { chartMonths = n; renderChart(chartHistory); }
+        // 기간 안의 기록 중 처음·마지막·등급이 바뀐 날만 남김 (DB 이력은 그대로)
+        function compactHistory(all, months) {
+            const cut = new Date(); cut.setMonth(cut.getMonth() - months);
+            let list = months ? all.filter(h => new Date(String(h.date).replace(/\./g, '-')) >= cut) : all;
+            if (!list.length) list = all.slice(-1);
+            return list.filter((h, i) => i === 0 || i === list.length - 1 || h.score !== list[i - 1].score);
+        }
+        const shortDate = d => /^\d{4}\./.test(d) ? d.slice(2) : d;
+
+        function renderChart(fullHistory) {
+            chartHistory = fullHistory;
+            const history = compactHistory(fullHistory, chartMonths);
+            document.querySelectorAll('#chart-range button').forEach(b => { const on = Number(b.dataset.m) === chartMonths; b.classList.toggle('tf-active', on); b.classList.toggle('tf-nav', !on); });
             const ctx = document.getElementById('ratingChart').getContext('2d');
             if (myChart) myChart.destroy();
             myChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: history.map(h => h.date),
+                    labels: history.map(h => shortDate(h.date)),
                     datasets: [{
                         label: '평점 추이',
                         data: history.map(h => h.score),
@@ -1989,8 +2046,8 @@
                         backgroundColor: 'rgba(16, 185, 129, 0.15)',
                         borderWidth: 3,
                         fill: true,
-                        tension: 0.3,
-                        pointRadius: 5,
+                        stepped: true,
+                        pointRadius: history.length > 20 ? 3 : 5,
                         pointBackgroundColor: '#10b981'
                     }]
                 },

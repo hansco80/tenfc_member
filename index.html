@@ -416,8 +416,7 @@
                     </div>
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">가입일</label>
-                        <input type="text" id="add-joindate" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white" value="2026년">
-                        <label class="block text-xs text-slate-400 mt-1">입회일 (가입순 정렬용)</label><input type="date" id="add-joined-on" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
+                        <input type="text" id="add-joindate" placeholder="예: 2027.01.15" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
                     </div>
                 </div>
                 <div>
@@ -500,8 +499,7 @@
                     </div>
                     <div>
                         <label class="block text-xs text-slate-400 mb-1">가입일</label>
-                        <input type="text" id="edit-joindate" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
-                        <label class="block text-xs text-slate-400 mt-1">입회일 (가입순 정렬용)</label><input type="date" id="edit-joined-on" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
+                        <input type="text" id="edit-joindate" placeholder="예: 2027.01.15" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm text-white">
                     </div>
                 </div>
                 <div>
@@ -781,8 +779,6 @@
                     deletedMembers = mapped.filter(m => m.deletedAt);
                     membersData = mapped.filter(m => !m.deletedAt);
                     if (!includePhoto) await loadPhotoFlags();
-                    const jd = await supabaseClient.from('members').select('id, joined_on');
-                    if (!jd.error) { const map = new Map(jd.data.map(r => [r.id, r.joined_on])); membersData.forEach(m => { m.joinedOn = map.get(m.id) || ''; }); }
                     await loadTeamSettings();
                     recomputeTeamSummary();
                     return true;
@@ -1250,6 +1246,14 @@
             window.open(`${currentUrl}?view=${encodeURIComponent(name)}`, '_blank');
         }
 
+        // 20270115, 2027-1-15, 2027년 1월 15일 → 2027.01.15 (연도만 있는 값은 그대로)
+        function formatJoinDate(v) {
+            const t = String(v || '').trim();
+            const x = t.match(/^(\d{4})(\d{2})(\d{2})$/) || t.match(/^(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*[.일]?$/);
+            return x ? `${x[1]}.${x[2].padStart(2, '0')}.${x[3].padStart(2, '0')}` : t;
+        }
+        const joinKey = v => (formatJoinDate(v).match(/\d+/g) || []).join('');
+
         function getMemberGroupRank(m) {
             if (m.isWithdrawn) return 4;
             if (m.role === 'acquaintance') return 2;
@@ -1339,7 +1343,7 @@
                     const valB = pointBalances[b.name] || 0;
                     return currentSortOrder === 'asc' ? valA - valB : valB - valA;
                 } else if (currentSortField === 'joined') {
-                    const c = (a.joinedOn || '').localeCompare(b.joinedOn || '');
+                    const c = joinKey(a.joinDate).localeCompare(joinKey(b.joinDate));
                     return currentSortOrder === 'asc' ? c : -c;
                 } else if (currentSortField === 'loginCount') {
                     const valA = a.loginCount || 0;
@@ -1442,7 +1446,7 @@
                         <div class="flex items-center gap-2 text-[10px] text-slate-400 whitespace-nowrap overflow-hidden mt-0.5">
                             <span>출석 ${m.attendedMatches}/${teamTotalMatches} <b class="text-indigo-400">${attRate}%</b></span>
                             ${isAdmin ? `<span title="${loginText}">로그인 ${m.loginCount || 0}</span>` : ''}
-                            ${currentSortField === 'joined' && m.joinedOn ? `<span>가입 ${m.joinedOn}</span>` : ''}
+                            ${currentSortField === 'joined' && m.joinDate ? `<span>가입 ${m.joinDate}</span>` : ''}
                             <span>${phoneHtml}</span>
                             <span class="text-amber-300 truncate">${m.kakaoId || ''}</span>
                         </div>`;
@@ -1465,7 +1469,7 @@
                 rowHtml += `
                     <td class="p-3 font-bold text-white whitespace-nowrap">
                         ${memberHasPhoto(m) ? `<button type="button" onclick="openPhotoPreview('${m.name}')" class="mr-1 text-slate-400 hover:text-emerald-400" title="프로필 사진 보기">🖼️</button>` : ''}
-                        ${nameCellContent}${roleBadge}
+                        ${nameCellContent}${roleBadge}${currentSortField === 'joined' && m.joinDate ? ` <span class="text-[10px] font-normal text-slate-400">가입 ${m.joinDate}</span>` : ''}
                     </td>
                     <td class="p-3 text-slate-300 whitespace-nowrap">${calculateInternationalAge(m.birth)}</td>
                     <td class="p-3 text-slate-300 whitespace-nowrap">${m.position}</td>
@@ -1642,7 +1646,7 @@
             loadAdminDashboard();
         }
 
-        function openAddMemberModal() { document.getElementById('add-member-form').reset(); document.getElementById('add-member-modal').classList.remove('hidden'); }
+        function openAddMemberModal() { document.getElementById('add-member-form').reset(); const d = new Date(); document.getElementById('add-joindate').value = formatJoinDate(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`); document.getElementById('add-member-modal').classList.remove('hidden'); }
         function closeAddMemberModal() { document.getElementById('add-member-modal').classList.add('hidden'); }
 
         function resizeImageToDataUrl(file, maxSize = 256, quality = 0.8) {
@@ -1700,7 +1704,7 @@
                 address: document.getElementById('add-address').value.trim(),
                 position: document.getElementById('add-position').value.trim() || "멀티",
                 rating: rating,
-                join_date: document.getElementById('add-joindate').value.trim(),
+                join_date: formatJoinDate(document.getElementById('add-joindate').value),
                 role: document.getElementById('add-role').value,
                 is_withdrawn: false,
                 attended_matches: 0,
@@ -1712,11 +1716,6 @@
 
             const { data, error } = await supabaseClient.from('members').insert([newMemberRow]).select('id').maybeSingle();
             if (error) { alert('등록 실패: ' + error.message); return; }
-            const joinedOn = document.getElementById('add-joined-on').value;
-            if (joinedOn) {
-                const r = await supabaseClient.from('members').update({ joined_on: joinedOn }).eq('name', newMemberRow.name);
-                if (r.error) alert('입회일 저장 실패: ' + r.error.message);
-            }
 
             membersData.push({
                 id: data ? data.id : Date.now(),
@@ -1737,8 +1736,7 @@
                 history: newMemberRow.history,
                 feedback: newMemberRow.feedback,
                 loginCount: 0,
-                lastLoginAt: null,
-                joinedOn
+                lastLoginAt: null
             });
             recomputeTeamSummary();
 
@@ -1936,7 +1934,6 @@
             document.getElementById('edit-position').value = m.position;
             document.getElementById('edit-birth').value = m.birth || '';
             document.getElementById('edit-joindate').value = m.joinDate || '';
-            document.getElementById('edit-joined-on').value = m.joinedOn || '';
             document.getElementById('edit-address').value = m.address || '';
             document.getElementById('edit-attended').value = m.attendedMatches;
             document.getElementById('edit-role-type').value = m.role || 'member';
@@ -1975,7 +1972,7 @@
                 rating: newRating,
                 position: document.getElementById('edit-position').value.trim(),
                 birth: document.getElementById('edit-birth').value.trim(),
-                join_date: document.getElementById('edit-joindate').value.trim(),
+                join_date: formatJoinDate(document.getElementById('edit-joindate').value),
                 address: document.getElementById('edit-address').value.trim(),
                 attended_matches: parseInt(document.getElementById('edit-attended').value) || 0,
                 role: document.getElementById('edit-role-type').value,
@@ -1989,11 +1986,6 @@
 
             const { error } = await supabaseClient.from('members').update(updatedFields).eq('name', name);
             if (error) { alert('수정 실패: ' + error.message); return; }
-            const joinedOn = document.getElementById('edit-joined-on').value;
-            if (joinedOn !== (m.joinedOn || '')) {
-                const r = await supabaseClient.from('members').update({ joined_on: joinedOn || null }).eq('name', name);
-                if (r.error) alert('입회일 저장 실패: ' + r.error.message); else m.joinedOn = joinedOn;
-            }
 
             Object.assign(m, {
                 rating: updatedFields.rating,
